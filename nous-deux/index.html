@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ff4f7b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Nous deux">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<title>Nous deux</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff5f7,#17111a);--card:light-dark(#ffffff,#231a27);--ink:light-dark(#2b1b24,#f8eaf0);--mute:light-dark(#9a7a88,#b99aab);--rose:#ff4f7b;--soft:light-dark(#ffe4ec,#3a2433);--line:light-dark(#f8dbe4,#33242f);--shadow:light-dark(0 8px 24px rgba(255,79,123,.10),0 8px 24px rgba(0,0,0,.35))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Poppins,system-ui,sans-serif;overflow-x:clip;padding-bottom:96px;padding-top:env(safe-area-inset-top)}
+h2{font-size:19px;font-weight:600;margin:0 0 12px}
+button,input,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;border:0;border-radius:999px;min-height:44px;padding:0 20px;background:var(--rose);color:#fff;font-weight:600}
+button.soft{background:var(--soft);color:var(--ink)}
+input,textarea{width:100%;border:0;background:var(--soft);border-radius:18px;padding:12px 16px;min-height:48px}
+textarea{resize:none;min-height:56px}
+::placeholder{color:var(--mute)}
+:focus-visible{outline:3px solid var(--rose);outline-offset:2px}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px}
+.card{background:var(--card);border-radius:26px;padding:18px;margin:14px 0;box-shadow:var(--shadow)}
+.row{display:flex;gap:8px;align-items:center}
+.row>input,.row>textarea{flex:1}
+.mute{color:var(--mute);font-size:14px}
+.empty{color:var(--mute);font-size:15px;margin:4px 0}
+.chips{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 6px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips>*{flex:none;scroll-snap-align:start}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.banner{background:#ffd6e0;color:#5a1630;padding:10px 16px;font-size:14px;text-align:center}
+.hero{position:relative;margin-top:14px;border-radius:30px;min-height:min(62vh,400px);overflow:hidden;color:#fff;display:flex;flex-direction:column;justify-content:flex-end;padding:22px;background:linear-gradient(150deg,#ff9bb3,#ff4f7b 60%,#e8365f);background-size:cover;background-position:center;box-shadow:var(--shadow)}
+.hero::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 30%,rgba(40,8,20,.65))}
+.hero>*{position:relative}
+.hero .who{font-weight:600;font-size:15px;opacity:.95;margin-bottom:auto}
+.hero .num{font-size:clamp(64px,20vw,104px);font-weight:700;line-height:1;letter-spacing:-.03em}
+.hero .lbl{font-size:18px;font-weight:500}
+.hero .det{font-size:14px;opacity:.9;margin-top:2px}
+.sitchip{display:flex;align-items:center;gap:10px;margin-top:16px;background:rgba(255,255,255,.22);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-radius:20px;padding:10px 14px;color:#fff;text-align:left;width:100%;font-weight:500;min-height:60px}
+.sitchip .e{font-size:30px;line-height:1}
+.sitchip small{display:block;opacity:.85;font-size:12px;font-weight:400}
+.sitchip .go{margin-left:auto;font-size:13px;background:#fff;color:#e8365f;border-radius:999px;padding:4px 12px;font-weight:600}
+</style>
+<div class="banner" id="banner" hidden></div>
+
+<main class="wrap">
+
+<section class="panel" id="p-accueil">
+  <div class="hero" id="hero">
+    <div class="who" id="who">Nous deux</div>
+    <div class="num" id="days">–</div>
+    <div class="lbl">jours ensemble</div>
+    <div class="det" id="det"></div>
+    <button class="sitchip" id="sitOpen" type="button">
+      <span class="e" id="sitE">💞</span>
+      <span><span id="sitT">Notre situation</span><small id="sitBy">Touchez pour la changer</small></span>
+      <span class="go">Changer</span>
+    </button>
+  </div>
+
+  <style>
+  .moods{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:14px}
+  .mood{background:var(--soft);border-radius:20px;padding:12px 8px;text-align:center}
+  .mood .e{font-size:40px;line-height:1.15}
+  .mood b{display:block;font-weight:600;font-size:15px}
+  .ebtn{background:var(--soft);color:inherit;font-size:28px;width:54px;height:54px;padding:0;border-radius:18px}
+  .ebtn.on{background:var(--rose)}
+  </style>
+  <div class="card">
+    <h2>Comment tu te sens ?</h2>
+    <div class="moods" id="moods"></div>
+    <div class="chips" id="moodPick" aria-label="Choisir mon humeur"></div>
+    <p class="mute" style="margin:6px 0 0">Un geste suffit, l'autre le voit tout de suite.</p>
+  </div>
+
+  <style>
+  .widget{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .widget img,.grid img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:16px;display:block;background:var(--soft);cursor:pointer}
+  .widget img:first-child{grid-column:span 2;grid-row:span 2}
+  .head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}
+  .head h2{margin:0}.head a{color:var(--rose);font-weight:600;font-size:14px;text-decoration:none}
+  </style>
+  <div class="card">
+    <div class="head"><h2>Nos photos</h2><a href="#photos">Voir tout</a></div>
+    <div class="widget" id="widget"></div>
+  </div>
+
+  <style>
+  .date{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+  .date:first-child{border-top:0}
+  .date .e{font-size:24px;width:40px;height:40px;border-radius:14px;background:var(--soft);display:grid;place-items:center;flex:none}
+  .date .d{margin-left:auto;font-weight:600;color:var(--rose);white-space:nowrap}
+  .x{background:none;color:var(--mute);min-height:44px;min-width:44px;padding:0;font-size:22px}
+  details summary{cursor:pointer;color:var(--rose);font-weight:600;font-size:14px;padding:10px 0;list-style:none}
+  details summary::-webkit-details-marker{display:none}
+  .stack{display:grid;gap:8px}
+  </style>
+  <div class="card">
+    <h2>À venir</h2>
+    <div id="dates"></div>
+    <details><summary>＋ Ajouter une date</summary>
+      <div class="stack">
+        <input id="dTitle" maxlength="40" placeholder="Ex. Son anniversaire">
+        <input id="dDate" type="date">
+        <button id="dAdd" type="button">Ajouter</button>
+      </div>
+    </details>
+  </div>
+
+  <div class="card">
+    <details><summary>⚙️ Réglages</summary>
+      <p class="mute" style="margin:4px 0">Notre code secret (à donner seulement à ton cœur) :</p>
+      <div class="row"><input id="codeShow" readonly style="font-weight:600;letter-spacing:.08em"><button id="codeCopy" type="button">Copier</button></div>
+      <p class="mute" style="margin:14px 0 4px">Notre date de début :</p>
+      <div class="row"><input id="sinceEdit" type="date"><button id="sinceEditSave" type="button">OK</button></div>
+      <div class="row" style="margin-top:14px;flex-wrap:wrap"><button class="soft" id="switchMe" type="button">Changer de personne</button><button class="soft" id="leave" type="button">Quitter cet espace</button></div>
+    </details>
+  </div>
+</section>
+
+<style>
+.panel{display:none;padding-top:6px}.panel.on{display:block}
+.qcard{background:linear-gradient(150deg,#ff9bb3,#ff4f7b);color:#fff}
+.qcard .mute{color:rgba(255,255,255,.85)}
+.q{font-size:clamp(21px,5.5vw,26px);line-height:1.25;font-weight:600;margin:6px 0 14px}
+.qcard textarea{background:rgba(255,255,255,.95);color:#2b1b24}
+.qcard button{background:#fff;color:#e8365f}
+.ans{background:rgba(255,255,255,.2);border-radius:18px;padding:10px 14px;margin-top:10px}
+.ans b{display:block;font-weight:600;font-size:14px}
+.note{background:var(--soft);border-radius:22px 22px 22px 6px;padding:10px 14px;margin:8px 0;max-width:85%;width:fit-content}
+.note.me{background:var(--rose);color:#fff;margin-left:auto;border-radius:22px 22px 6px 22px}
+.note.big{font-size:20px}
+.note .meta{font-size:12px;opacity:.75;margin-top:2px}
+</style>
+<section class="panel" id="p-nous">
+  <div class="card qcard">
+    <div class="mute" id="qDate"></div>
+    <p class="q" id="qText"></p>
+    <div id="qForm">
+      <textarea id="qIn" maxlength="500" placeholder="Ta réponse…"></textarea>
+      <div class="row" style="margin-top:10px"><button id="qSave" type="button">Répondre</button><span class="mute" id="qState"></span></div>
+    </div>
+    <div id="qAnswers"></div>
+  </div>
+
+  <div class="card">
+    <details><summary>Les questions des jours d'avant</summary><div id="qPast"></div></details>
+  </div>
+</section>
+
+<style>
+body.chatting{padding-bottom:0}
+.chathead{top:env(safe-area-inset-top)!important}
+#p-chat{padding-top:0}
+.chathead{position:sticky;top:0;z-index:4;background:var(--bg);display:flex;align-items:center;gap:12px;padding:12px 0}
+.chathead .av{width:44px;height:44px;border-radius:50%;background:linear-gradient(150deg,#ff9bb3,#ff4f7b);display:grid;place-items:center;font-size:22px;flex:none}
+.chathead b{display:block;font-weight:600}
+.msgs{padding:4px 0 calc(170px + env(safe-area-inset-bottom))}
+.day{text-align:center;color:var(--mute);font-size:12px;margin:14px 0 6px}
+.m{display:flex;flex-direction:column;align-items:flex-start;margin:3px 0}
+.m.me{align-items:flex-end}
+.bub{background:var(--card);box-shadow:var(--shadow);border-radius:22px 22px 22px 6px;padding:9px 14px;max-width:80%;overflow-wrap:anywhere}
+.m.me .bub{background:var(--rose);color:#fff;border-radius:22px 22px 6px 22px}
+.bub.big{font-size:22px;background:none;box-shadow:none;padding:2px 4px;color:inherit!important}
+.bub.media{padding:4px;background:var(--card)}
+.bub.media img,.bub.media video{display:block;max-width:min(260px,70vw);max-height:340px;border-radius:18px;background:#000}
+.bub.vnote{padding:0;background:none;box-shadow:none}
+.bub.vnote video{width:min(200px,52vw);height:min(200px,52vw);border-radius:50%;object-fit:cover;display:block;border:4px solid var(--rose);background:#000}
+.t{font-size:11px;color:var(--mute);margin:1px 8px 0}
+.composer{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));width:min(616px,calc(100% - 24px));background:var(--card);border-radius:26px;box-shadow:0 10px 30px rgba(0,0,0,.15);padding:6px;z-index:5}
+.composer .row{gap:6px}
+.composer textarea{min-height:44px;max-height:120px;padding:10px 14px;border-radius:22px}
+.ic{width:44px;height:44px;padding:0;flex:none;background:var(--soft);color:var(--ink);font-size:20px;display:grid;place-items:center;border-radius:50%;cursor:pointer}
+.ic input{display:none}
+.send{width:44px;height:44px;padding:0;flex:none;font-size:18px}
+.gbar{padding:6px 2px 2px}
+.gbar .gest{min-height:64px;width:84px}
+.gest{background:var(--soft);color:var(--ink);border-radius:18px;min-height:76px;width:92px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;font-weight:500;line-height:1.2}
+.gest span{font-size:26px;line-height:1.1;margin-bottom:4px}
+.rec{padding:2px 0}.dot{width:12px;height:12px;border-radius:50%;background:#e8365f;animation:bl 1s infinite}@keyframes bl{50%{opacity:.3}}
+.bub.audio{padding:6px}.bub.audio audio{display:block;width:min(240px,62vw);height:40px}
+.sending{font-size:12px;color:var(--mute);padding:2px 10px}
+nav.bar a{position:relative}
+.badge{position:absolute;top:4px;right:calc(50% - 22px);background:#e8365f;color:#fff;border-radius:999px;font-size:11px;min-width:18px;height:18px;line-height:18px;padding:0 5px}
+</style>
+<section class="panel" id="p-chat">
+  <div class="chathead"><div class="av" id="chatAv">💞</div><div><b id="chatName">Ton cœur</b><span class="mute" id="chatSub"></span></div></div>
+  <div class="msgs" id="msgs"></div>
+  <div class="composer" id="composer" hidden>
+    <div class="chips gbar" id="gestures" hidden></div>
+    <div class="sending" id="sending" hidden></div>
+    <div class="row rec" id="recBar" hidden>
+      <button class="ic" id="recCancel" type="button" aria-label="Annuler le vocal">✕</button>
+      <span class="dot"></span><span id="recTime" style="flex:1;font-weight:600">0:00</span>
+      <button class="send" id="recSend" type="button" aria-label="Envoyer le vocal">➤</button>
+    </div>
+    <div class="row" id="mainRow">
+      <label class="ic" title="Photo ou vidéo" aria-label="Envoyer une photo ou une vidéo">📎<input id="mFile" type="file" accept="image/*,video/*" multiple></label>
+      <label class="ic" title="Message vidéo" aria-label="Enregistrer un message vidéo">🎥<input id="mCam" type="file" accept="video/*" capture="user"></label>
+      <textarea id="mIn" rows="1" maxlength="2000" placeholder="Message…"></textarea>
+      <button class="ic" id="gToggle" type="button" aria-label="Gestes rapides">😊</button>
+      <button class="send" id="mMic" type="button" aria-label="Enregistrer un vocal">🎙️</button>
+      <button class="send" id="mSend" type="button" aria-label="Envoyer" hidden>➤</button>
+    </div>
+  </div>
+</section>
+
+<style>
+.tab{background:var(--soft);color:var(--ink);font-weight:500}
+.tab.on{background:var(--rose);color:#fff}
+.item{display:flex;align-items:center;gap:12px;padding:4px 0;border-top:1px solid var(--line)}
+.item:first-child{border-top:0}
+.check{width:28px;height:28px;min-height:28px;border-radius:50%;padding:0;flex:none;background:var(--soft);border:2px solid var(--rose);color:#fff;font-size:15px}
+.item.done .check{background:var(--rose)}
+.item span{flex:1}.item.done span{text-decoration:line-through;color:var(--mute)}
+</style>
+<section class="panel" id="p-listes">
+  <div class="card">
+    <h2>Nos listes</h2>
+    <div class="chips" id="lTabs"></div>
+    <div class="row" style="margin:12px 0"><input id="lIn" maxlength="80" placeholder="Ajouter quelque chose…"><button id="lAdd" type="button">＋</button></div>
+    <div id="items"></div>
+  </div>
+</section>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.up{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--rose);color:#fff;border-radius:999px;min-height:52px;font-weight:600;cursor:pointer;margin-bottom:14px}
+.up input{display:none}
+</style>
+<section class="panel" id="p-photos">
+  <div class="card">
+    <h2>Notre album</h2>
+    <label class="up" id="upLbl">📷 Ajouter des photos<input id="upIn" type="file" accept="image/*" multiple></label>
+    <p class="mute" id="upState" style="text-align:center;margin:-6px 0 10px"></p>
+        <div class="grid" id="grid"></div>
+  </div>
+</section>
+</main>
+
+<style>
+.sheet{position:fixed;inset:0;background:rgba(20,6,12,.55);display:flex;align-items:flex-end;justify-content:center;z-index:9}
+.sheet .in{background:var(--card);width:100%;max-width:640px;border-radius:28px 28px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto}
+.cat{margin:14px 0 6px;font-weight:600;font-size:14px;color:var(--mute)}
+.egrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:6px}
+.egrid button{background:var(--soft);font-size:26px;padding:0;height:54px;border-radius:16px}
+.egrid button.on{background:var(--rose)}
+.lb{position:fixed;inset:0;background:rgba(10,4,8,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;z-index:9}
+.lb img{max-width:100%;max-height:76vh;border-radius:16px}
+.lb p{color:#fff;margin:10px 0}
+</style>
+<div class="sheet" id="sitDlg" hidden>
+  <div class="in">
+    <div class="row" style="justify-content:space-between"><h2 style="margin:0">Notre situation</h2><button class="soft" id="sitClose" type="button">Fermer</button></div>
+    <input id="sitWord" maxlength="40" placeholder="Un petit mot (facultatif)" style="margin-top:12px">
+    <div id="sitCats"></div>
+  </div>
+</div>
+<div class="lb" id="lb" hidden>
+  <img id="lbImg" alt="">
+  <p id="lbCap"></p>
+  <div class="row"><button class="soft" id="lbDel" type="button">Supprimer</button><button id="lbClose" type="button">Fermer</button></div>
+</div>
+
+<style>
+.onb{position:fixed;inset:0;z-index:10;background:linear-gradient(160deg,#ffb3c6,#ff4f7b);display:flex;align-items:center;justify-content:center;padding:20px}
+.onb .in{background:var(--card);border-radius:30px;padding:26px 20px;width:100%;max-width:420px;text-align:center}
+.onb .big{font-size:56px;line-height:1}
+.onb h2{font-size:24px;margin:10px 0 6px}
+.onb .stack{margin-top:18px}
+</style>
+<div class="onb" id="onb" hidden>
+  <div class="in">
+    <div class="big">💞</div>
+    <div id="stepCfg" hidden>
+      <h2>Presque prêt</h2>
+      <p class="mute">Il manque l'adresse et la clé Supabase dans le fichier <b>config.js</b>. Suis le guide d'installation.</p>
+    </div>
+    <div id="step0" hidden>
+      <h2>Nous deux</h2>
+      <p class="mute">Crée votre espace, ou entre le code que ton cœur t'a donné.</p>
+      <div class="stack"><button id="create" type="button">Créer notre espace</button>
+      <p class="mute" style="margin:8px 0 0">ou</p>
+      <input id="codeIn" placeholder="Code secret" autocapitalize="characters" autocomplete="off" style="text-align:center;letter-spacing:.08em"><button class="soft" id="join" type="button">Rejoindre</button></div>
+      <p class="mute" id="joinErr" style="color:#e8365f"></p>
+    </div>
+    <div id="step1" hidden>
+      <h2>C'est qui ?</h2>
+      <div class="stack" id="whoList"></div>
+      <p class="mute" style="margin:14px 0 0">Nouveau ou nouvelle ici ?</p>
+      <div class="stack" style="margin-top:8px"><input id="myNick" maxlength="30" autocomplete="given-name" placeholder="Ton prénom"><button id="saveNick" type="button">Continuer</button></div>
+    </div>
+    <div id="step2" hidden>
+      <h2>Votre histoire</h2>
+      <p class="mute">Depuis quand êtes-vous ensemble ?</p>
+      <div class="stack"><input id="sinceIn" type="date"><button id="saveSince" type="button">C'est parti</button></div>
+    </div>
+    <div id="stepCode" hidden>
+      <h2>Votre code</h2>
+      <p class="mute">Donne ce code à ton cœur pour qu'il ou elle vous rejoigne. Garde-le secret.</p>
+      <p style="font-size:28px;font-weight:700;letter-spacing:.1em;margin:14px 0" id="newCode"></p>
+      <div class="stack"><button id="copyNew" type="button">Copier le code</button><button class="soft" id="codeDone" type="button">Continuer</button></div>
+    </div>
+  </div>
+</div>
+
+<style>
+nav.bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));width:min(560px,calc(100% - 24px));background:var(--card);border-radius:26px;box-shadow:0 10px 30px rgba(0,0,0,.15);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px;z-index:5}
+nav.bar a{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:56px;text-decoration:none;color:var(--mute);font-size:12px;font-weight:600;border-radius:20px}
+nav.bar a span{font-size:22px;line-height:1.1}
+nav.bar a.on{color:#fff;background:var(--rose)}
+</style>
+<nav class="bar">
+  <a href="#accueil" data-p="accueil"><span>🏠</span>Accueil</a>
+  <a href="#messages" data-p="messages"><span>💬</span>Messages<b class="badge" id="badge" hidden></b></a>
+  <a href="#nous" data-p="nous"><span>❓</span>Question</a>
+  <a href="#listes" data-p="listes"><span>📝</span>Listes</a>
+  <a href="#photos" data-p="photos"><span>📷</span>Photos</a>
+</nav>
+
+<script src="config.js"></script>
+<script src="supabase.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
