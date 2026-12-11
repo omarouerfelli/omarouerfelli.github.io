@@ -1,6 +1,5 @@
-// Remplace ces deux valeurs par celles de ton projet Supabase
-// (Project Settings > API : "Project URL" et la clé "anon" / "publishable").
+// Configuration Supabase de Nous deux (clé publique, protégée par les règles de sécurité de la base).
 window.ND_CONFIG = {
-  url: "COLLE_ICI_TON_PROJECT_URL",
-  key: "COLLE_ICI_TA_CLE_ANON"
+  url: "https://pugebdcljzpsbxpfqzsp.supabase.co",
+  key: "sb_publishable_rS-nQJ1IPtmrltgo6Y2aIQ_KsIQZIXq"
 };
