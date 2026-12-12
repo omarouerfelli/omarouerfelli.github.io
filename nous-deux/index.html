@@ -73,6 +73,13 @@ textarea{resize:none;min-height:56px}
     </button>
   </div>
 
+  <div class="card" id="notifCard" hidden>
+    <div class="row" style="justify-content:space-between;flex-wrap:wrap">
+      <div><h2 style="margin:0">🔔 Notifications</h2><p class="mute" id="notifTxt" style="margin:2px 0 0">Sois prévenu(e) quand ton cœur t'écrit.</p></div>
+      <button id="notifBtn" type="button">Activer</button>
+    </div>
+  </div>
+
   <style>
   .moods{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:14px}
   .mood{background:var(--soft);border-radius:20px;padding:12px 8px;text-align:center}

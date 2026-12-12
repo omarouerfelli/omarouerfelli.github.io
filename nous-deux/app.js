@@ -107,7 +107,7 @@ async function removeFile(file) { if (sb && file) await sb.storage.from('media')
 
 async function connect() {
   if (!configured) { renderOnb(); return; }
-  sb = supabase.createClient(CFG.url, CFG.key, {auth: {persistSession: true, autoRefreshToken: true}});
+  sb = supabase.createClient(CFG.url, CFG.key, {auth: {persistSession: true, autoRefreshToken: true}}); window.__ndSb = sb;
   let {data: {session}} = await sb.auth.getSession();
   if (!session) {
     const r = await sb.auth.signInAnonymously();
@@ -168,8 +168,8 @@ const copy = async (t, btn) => { try { await navigator.clipboard.writeText(t); c
 $('copyNew').addEventListener('click', e => copy(couple, e.target));
 $('codeCopy').addEventListener('click', e => copy(couple, e.target));
 $('codeDone').addEventListener('click', () => { showCode = false; renderOnb(); });
-$('whoList').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (!b) return; uid = b.dataset.id; store.set(meKey(), uid); refresh(); renderOnb(); });
-$('saveNick').addEventListener('click', async () => { const v = $('myNick').value.trim(); if (!v) return; const id = rid(); uid = id; store.set(meKey(), id); await save('people/' + id, {nick: v, at: Date.now()}); renderOnb(); });
+$('whoList').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (!b) return; uid = b.dataset.id; store.set(meKey(), uid); refresh(); renderOnb(); window.__ndNotifCheck?.(); });
+$('saveNick').addEventListener('click', async () => { const v = $('myNick').value.trim(); if (!v) return; const id = rid(); uid = id; store.set(meKey(), id); await save('people/' + id, {nick: v, at: Date.now()}); renderOnb(); window.__ndNotifCheck?.(); });
 $('myNick').addEventListener('keydown', e => { if (e.key === 'Enter') $('saveNick').click(); });
 $('saveSince').addEventListener('click', async () => { const v = $('sinceIn').value; if (v) { await save('couple/info', {...S.info, since: v}); renderOnb(); } });
 $('sinceEditSave').addEventListener('click', () => { const v = $('sinceEdit').value; if (v) save('couple/info', {...S.info, since: v}); });
@@ -358,4 +358,45 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && sb
 route(); renderAll();
 connect().catch(e => banner('Erreur de connexion : ' + (e?.message || e)));
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+
+/* ---------- notifications ---------- */
+(() => {
+  const $ = s => document.getElementById(s);
+  const CFG = window.ND_CONFIG || {};
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent);
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  const b64 = s => { const p = '='.repeat((4 - s.length % 4) % 4); const r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from([...r].map(c => c.charCodeAt(0))); };
+  function show(txt, btn) { $('notifCard').hidden = false; $('notifTxt').textContent = txt; $('notifBtn').hidden = !btn; if (btn) $('notifBtn').textContent = btn; }
+  async function saveSub(sub) {
+    const couple = localStorage.getItem('nd_couple'); const me = couple && localStorage.getItem('nd_me_' + couple);
+    if (!window.__ndSb || !couple || !me) return false;
+    const {error} = await window.__ndSb.from('push_subs').upsert({endpoint: sub.endpoint, couple, person: me, sub: sub.toJSON(), updated_at: new Date().toISOString()});
+    if (error) { show('Erreur : ' + error.message, 'Réessayer'); return false; }
+    return true;
+  }
+  async function enable() {
+    try {
+      const perm = await Notification.requestPermission();
+      if (perm !== 'granted') { show('Notifications refusées. Tu peux les autoriser dans les Réglages du téléphone, puis Notifications, puis Nous deux.', null); return; }
+      const reg = await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) sub = await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: b64(CFG.vapid)});
+      if (await saveSub(sub)) { $('notifCard').hidden = true; }
+    } catch (e) { show('Impossible d’activer : ' + (e.message || e), 'Réessayer'); }
+  }
+  async function check() {
+    if (!CFG.vapid) return;
+    if (ios && !standalone) { show('Pour les recevoir, ouvre l’appli depuis son icône sur l’écran d’accueil.', null); return; }
+    if (!supported) { show('Ton téléphone ne gère pas les notifications web (iOS 16.4 minimum).', null); return; }
+    if (Notification.permission === 'granted') {
+      try { const reg = await navigator.serviceWorker.ready; const sub = await reg.pushManager.getSubscription(); if (sub) { await saveSub(sub); $('notifCard').hidden = true; return; } } catch (e) {}
+    }
+    if (Notification.permission === 'denied') { show('Notifications bloquées : autorise-les dans les Réglages du téléphone.', null); return; }
+    show('Sois prévenu(e) quand ton cœur t’écrit.', 'Activer');
+  }
+  $('notifBtn').addEventListener('click', enable);
+  window.__ndNotifCheck = check;
+  setTimeout(check, 1500);
 })();
