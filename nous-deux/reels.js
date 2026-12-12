@@ -21,8 +21,6 @@ function parseLink(raw) {
   const url = String(raw || '').trim().match(/https?:\/\/\S+/)?.[0]; if (!url) return null;
   const yt = url.match(/(?:youtube\.com\/(?:shorts\/|watch\?(?:.*&)?v=|embed\/|live\/)|youtu\.be\/)([\w-]{11})/);
   if (yt) return {src: 'yt', vid: yt[1], url};
-  const dm = url.match(/(?:dailymotion\.com\/video\/|dai\.ly\/)(x[0-9a-zA-Z]+)/);
-  if (dm) return {src: 'dm', vid: dm[1], url};
   const tt = url.match(/tiktok\.com\/.*\/video\/(\d+)/);
   if (tt) return {src: 'tt', vid: tt[1], url};
   if (/tiktok\.com/.test(url)) return {src: 'tt', vid: null, url};
@@ -39,7 +37,7 @@ async function resolveTikTok(info) {
   return info;
 }
 const thumbOf = it => it.src === 'yt' && it.vid ? `https://i.ytimg.com/vi/${it.vid}/hqdefault.jpg` : (typeof it.thumb === 'string' && it.thumb.startsWith('https://') ? it.thumb : '');
-const openUrl = it => it.src === 'dm' && it.vid ? 'https://www.dailymotion.com/video/' + it.vid : it.src === 'yt' && it.vid ? 'https://www.youtube.com/shorts/' + it.vid : (String(it.url || '').startsWith('https://') ? it.url : '#');
+const openUrl = it => it.src === 'yt' && it.vid ? 'https://www.youtube.com/shorts/' + it.vid : (String(it.url || '').startsWith('https://') ? it.url : '#');
 
 /* ---------- YouTube ---------- */
 function loadYT() {
@@ -51,23 +49,6 @@ function loadYT() {
   });
   return ytReady;
 }
-const DM = {mix: {}, humour: {channel: 'fun'}, couple: {search: 'couple'}, cuisine: {search: 'recette'}, sport: {channel: 'sport'}, voyage: {channel: 'travel'}, animaux: {channel: 'animals'}, musique: {channel: 'music'}, astuces: {search: 'astuce'}};
-let dmFeed = [], dmPage = 1, dmMore = true, dmLoading = false, dmSeen = new Set();
-async function fetchDM(more) {
-  if (dmLoading || (more && !dmMore)) return; dmLoading = true; if (!more) { dmPage = 1; dmSeen = new Set(); $('rStatus').textContent = 'Chargement…'; }
-  const u = new URL('https://api.dailymotion.com/videos');
-  const p = {fields: 'id,title,owner.screenname,thumbnail_720_url,aspect_ratio,duration', limit: '20', page: String(dmPage), sort: search ? 'relevance' : 'trending', language: 'fr', country: 'fr', shorter_than: '6', flags: 'no_live,exportable', family_filter: 'true'};
-  const t = DM[theme] || {}; if (search) p.search = search; else { if (t.channel) p.channel = t.channel; if (t.search) p.search = t.search; }
-  Object.entries(p).forEach(([k, v]) => u.searchParams.set(k, v));
-  let j;
-  try { const r = await fetch(u); j = await r.json(); if (j.error) throw new Error(j.error.message || 'erreur'); }
-  catch (e) { dmLoading = false; $('rStatus').textContent = 'Dailymotion : ' + (e.message || 'erreur de connexion'); return; }
-  const items = (j.list || []).filter(x => x.id && !dmSeen.has(x.id)).map(x => ({src: 'dm', vid: x.id, title: x.title || '', channel: x['owner.screenname'] || '', thumb: x.thumbnail_720_url || '', vert: (x.aspect_ratio || 1.7) < 1}));
-  items.forEach(x => dmSeen.add(x.vid)); dmMore = !!j.has_more; dmPage++;
-  dmFeed = more ? dmFeed.concat(items) : items; dmLoading = false; $('rStatus').textContent = dmFeed.length ? '' : 'Aucune vidéo trouvée.';
-  renderFeed(more);
-}
-const loadFeed = more => mode === 'dm' ? fetchDM(more) : fetchShorts(more);
 async function fetchShorts(more) {
   if (!CFG.yt) { renderFeed(false); return; }
   if (loading) return; loading = true; $('rStatus').textContent = more ? '' : 'Chargement…';
@@ -112,30 +93,30 @@ async function share(info, extraTitle) {
 /* ---------- rendu ---------- */
 function slideHtml(it, i) {
   const th = thumbOf(it); const me = ND.uid;
-  const canPlay = (it.src === 'yt' || it.src === 'tt' || it.src === 'dm') && it.vid;
+  const canPlay = (it.src === 'yt' || it.src === 'tt') && it.vid;
   let side = '';
-  if (mode !== 'ours') side = `<button type="button" data-act="send" data-i="${i}" aria-label="Envoyer à mon cœur"><span>💌</span>Envoyer</button>`;
+  if (mode === 'foryou') side = `<button type="button" data-act="send" data-i="${i}" aria-label="Envoyer à mon cœur"><span>💌</span>Envoyer</button>`;
   else {
     const rs = reactsOf(it.note); const mine = rs[me];
     side = REACTS.map(e => `<button type="button" data-act="react" data-e="${e}" data-i="${i}" class="${mine === e ? 'on' : ''}" aria-label="Réagir ${e}"><span>${e}</span></button>`).join('');
   }
   side += `<a href="${esc(openUrl(it))}" target="_blank" rel="noopener" aria-label="Ouvrir dans l’appli d’origine"><span>↗</span>Ouvrir</a>`;
   let meta = '';
-  if (mode !== 'ours') meta = `<b>${esc(it.title)}</b><small>${esc(it.channel)}</small>`;
+  if (mode === 'foryou') meta = `<b>${esc(it.title)}</b><small>${esc(it.channel)}</small>`;
   else {
     const rs = reactsOf(it.note); const other = Object.entries(rs).filter(([p]) => p !== me).map(([p, e]) => esc(ND.realName(p)) + ' ' + esc(e)).join(' · ');
     meta = `<b>${esc(it.by === me ? 'Tu as partagé' : ND.realName(it.by) + ' t’a envoyé')} · ${esc(when(it.at))}</b>${it.title ? `<small>${esc(it.title)}</small>` : ''}${other ? `<small>${other}</small>` : ''}`;
   }
   return `<div class="slide" data-i="${i}">
-    <div class="frame" ${th ? `style="background-image:${it.src === 'yt' && it.vid ? `url('https://i.ytimg.com/vi/${esc(it.vid)}/oardefault.jpg'),` : ''}url('${esc(th)}')"` : ''}>${canPlay ? (it.src === 'yt' ? '<div class="tap"></div><div class="play">▶</div><div class="prog"><i></i></div>' : '<div class="play">▶</div>') : `<div class="nolink"><div style="font-size:48px">🎬</div><p>Cette vidéo ne peut pas se lire ici.</p><a class="openbtn" href="${esc(openUrl(it))}" target="_blank" rel="noopener">Ouvrir ${it.src === 'ig' ? 'dans Instagram' : it.src === 'tt' ? 'dans TikTok' : 'le lien'}</a></div>`}</div>
+    <div class="frame" ${th ? `style="background-image:${it.src === 'yt' && it.vid ? `url('https://i.ytimg.com/vi/${esc(it.vid)}/oardefault.jpg'),` : ''}url('${esc(th)}')"` : ''}>${canPlay ? '<div class="tap"></div><div class="play">▶</div><div class="prog"><i></i></div>' : `<div class="nolink"><div style="font-size:48px">🎬</div><p>Cette vidéo ne peut pas se lire ici.</p><a class="openbtn" href="${esc(openUrl(it))}" target="_blank" rel="noopener">Ouvrir ${it.src === 'ig' ? 'dans Instagram' : it.src === 'tt' ? 'dans TikTok' : 'le lien'}</a></div>`}</div>
     <div class="side">${side}</div><div class="meta">${meta}</div></div>`;
 }
-function currentList() { return mode === 'foryou' ? feed : mode === 'dm' ? dmFeed : sharedList(); }
+function currentList() { return mode === 'foryou' ? feed : sharedList(); }
 function renderFeed(keep) {
   const list = currentList(); const box = $('rFeed');
   if (!keep) { stopActive(); active = -1; }
   if (mode === 'foryou' && !CFG.yt) { box.innerHTML = `<div class="rempty"><div style="font-size:52px">🔑</div><p>Il manque la <b>clé YouTube</b> pour afficher les Shorts.<br>Demande à Claude comment l’ajouter.</p></div>`; return; }
-  if (!list.length) { box.innerHTML = mode === 'ours' ? `<div class="rempty"><div style="font-size:52px">🎬</div><p>Aucune vidéo partagée pour l’instant.<br>Touche <b>＋ Lien</b> pour coller un TikTok ou un YouTube, ou envoie une vidéo depuis YouTube ou Dailymotion.</p></div>` : ''; return; }
+  if (!list.length) { box.innerHTML = mode === 'ours' ? `<div class="rempty"><div style="font-size:52px">🎬</div><p>Aucune vidéo partagée pour l’instant.<br>Touche <b>＋ Lien</b> pour coller un TikTok ou un YouTube, ou envoie un Short depuis « Pour toi ».</p></div>` : ''; return; }
   const existing = box.querySelectorAll('.slide').length;
   if (keep && existing && existing <= list.length) box.insertAdjacentHTML('beforeend', list.slice(existing).map((it, k) => slideHtml(it, existing + k)).join(''));
   else box.innerHTML = list.map(slideHtml).join('');
@@ -161,14 +142,8 @@ async function activate(i) {
   const frame = $('rFeed').querySelector(`.slide[data-i="${i}"] .frame`); if (!frame) return;
   if (mode === 'ours' && it.by !== ND.uid && !seenBy(it.note, ND.uid)) ND.save('vseen/' + it.note + '_' + ND.uid, {at: Date.now()});
   if (mode === 'foryou' && i >= list.length - 4 && nextToken) fetchShorts(true);
-  if (mode === 'dm' && i >= list.length - 4 && dmMore) fetchDM(true);
   if (!it.vid) return;
   frame.classList.add('playing');
-  if (it.src === 'dm') {
-    const f = document.createElement('iframe'); f.className = 'dmframe' + (it.vert ? ' vert' : '');
-    f.src = `https://www.dailymotion.com/embed/video/${encodeURIComponent(it.vid)}?autoplay=1&mute=${unmuted ? 0 : 1}&queue-enable=false&queue-autoplay-next=false&sharing-enable=false&ui-start-screen-info=false`;
-    f.allow = 'autoplay; fullscreen; picture-in-picture; web-share'; f.setAttribute('allowfullscreen', ''); frame.appendChild(f); $('rSound').hidden = unmuted; return;
-  }
   if (it.src === 'tt') {
     const f = document.createElement('iframe'); f.src = `https://www.tiktok.com/player/v1/${encodeURIComponent(it.vid)}?autoplay=1&loop=1&music_info=0&description=0&rel=0`;
     f.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture'; f.setAttribute('allowfullscreen', ''); frame.appendChild(f); return;
@@ -184,19 +159,18 @@ async function activate(i) {
   $('rSound').hidden = unmuted;
 }
 const io = new IntersectionObserver(es => { es.forEach(e => { if (e.isIntersecting && e.intersectionRatio > .6) activate(+e.target.dataset.i); }); }, {root: null, threshold: [.6]});
-$('rSound').addEventListener('click', () => { unmuted = true; $('rSound').hidden = true; try { player?.unMute(); player?.playVideo(); } catch (e) {} const f = $('rFeed').querySelector('iframe.dmframe'); if (f) f.src = f.src.replace('mute=1', 'mute=0'); });
+$('rSound').addEventListener('click', () => { unmuted = true; $('rSound').hidden = true; try { player?.unMute(); player?.playVideo(); } catch (e) {} });
 
 /* ---------- interface ---------- */
 $('rThemes').innerHTML = THEMES.map(([k, l]) => `<button type="button" class="rchip ${k === theme ? 'on' : ''}" data-k="${k}">${l}</button>`).join('');
-$('rThemes').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; theme = b.dataset.k; search = ''; $('rSearch').value = ''; store.set('nd_theme', theme); [...$('rThemes').children].forEach(x => x.classList.toggle('on', x === b)); nextToken = null; seenIds = new Set(); $('rFeed').scrollTo(0, 0); loadFeed(false); });
-$('rSearch').addEventListener('keydown', e => { if (e.key === 'Enter') { search = $('rSearch').value.trim(); [...$('rThemes').children].forEach(x => x.classList.remove('on')); nextToken = null; seenIds = new Set(); $('rFeed').scrollTo(0, 0); loadFeed(false); $('rSearch').blur(); } });
+$('rThemes').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; theme = b.dataset.k; search = ''; $('rSearch').value = ''; store.set('nd_theme', theme); [...$('rThemes').children].forEach(x => x.classList.toggle('on', x === b)); nextToken = null; seenIds = new Set(); $('rFeed').scrollTo(0, 0); fetchShorts(false); });
+$('rSearch').addEventListener('keydown', e => { if (e.key === 'Enter') { search = $('rSearch').value.trim(); [...$('rThemes').children].forEach(x => x.classList.remove('on')); nextToken = null; seenIds = new Set(); $('rFeed').scrollTo(0, 0); fetchShorts(false); $('rSearch').blur(); } });
 function setMode(m) {
-  mode = m; $('rStatus').textContent = ''; $('rTabFy').classList.toggle('on', m === 'foryou'); $('rTabDm').classList.toggle('on', m === 'dm'); $('rTabUs').classList.toggle('on', m === 'ours');
-  $('rFyBar').hidden = m === 'ours'; $('rSearchBtn').hidden = m === 'ours'; $('rAdd').hidden = m !== 'ours'; $('rFeed').scrollTo(0, 0);
-  if (m === 'foryou' && !feed.length) fetchShorts(false); else if (m === 'dm' && !dmFeed.length) fetchDM(false); else renderFeed(false);
+  mode = m; $('rTabFy').classList.toggle('on', m === 'foryou'); $('rTabUs').classList.toggle('on', m === 'ours');
+  $('rFyBar').hidden = m !== 'foryou'; $('rSearchBtn').hidden = m !== 'foryou'; $('rAdd').hidden = m !== 'ours'; $('rFeed').scrollTo(0, 0);
+  if (m === 'foryou' && !feed.length) fetchShorts(false); else renderFeed(false);
 }
 $('rTabFy').addEventListener('click', () => setMode('foryou'));
-$('rTabDm').addEventListener('click', () => setMode('dm'));
 $('rTabUs').addEventListener('click', () => setMode('ours'));
 $('rFeed').addEventListener('click', async e => {
   const b = e.target.closest('button[data-act]'); if (!b) return; const it = currentList()[+b.dataset.i]; if (!it) return;
@@ -230,10 +204,10 @@ $('rFeed').addEventListener('click', e => {
     try { if (player?.getPlayerState?.() === 1) player.pauseVideo(); else player?.playVideo(); } catch (err) {}
   }, 300);
 });
-$('rSearchBtn').addEventListener('click', () => { if (mode === 'ours') setMode('foryou'); const s = $('rSearch'); s.hidden = !s.hidden; if (!s.hidden) s.focus(); });
+$('rSearchBtn').addEventListener('click', () => { if (mode !== 'foryou') setMode('foryou'); const s = $('rSearch'); s.hidden = !s.hidden; if (!s.hidden) s.focus(); });
 
 /* ---------- liens avec l'appli ---------- */
-function onShow() { document.body.classList.add('reeling'); if (mode === 'foryou' && !feed.length) fetchShorts(false); else if (mode === 'dm' && !dmFeed.length) fetchDM(false); else if (!$('rFeed').children.length || mode === 'ours') renderFeed(false); }
+function onShow() { document.body.classList.add('reeling'); if (mode === 'foryou' && !feed.length) fetchShorts(false); else if (!$('rFeed').children.length || mode === 'ours') renderFeed(false); }
 function onHide() { document.body.classList.remove('reeling'); stopActive(); active = -1; }
 ND.reels = {
   shown: v => v ? onShow() : onHide(),
