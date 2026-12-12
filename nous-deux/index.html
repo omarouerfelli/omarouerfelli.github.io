@@ -290,26 +290,36 @@ body.reeling nav.bar a{color:rgba(255,255,255,.7)}
 .rtabs .radd{position:absolute;right:12px;background:#ff4f7b;color:#fff;font-size:14px;min-height:36px;padding:0 14px;border-radius:999px}
 .rchip{flex:none;background:rgba(255,255,255,.16);color:#fff;font-size:13px;font-weight:500;min-height:34px;padding:0 12px}
 .rchip.on{background:#fff;color:#111}
-#rSearch{background:rgba(255,255,255,.16);color:#fff;min-height:40px;padding:8px 14px;margin:6px 0}
+#rSearch{background:rgba(255,255,255,.16);color:#fff;min-height:40px;padding:8px 14px;margin:6px 0 2px}
 #rSearch::placeholder{color:rgba(255,255,255,.6)}
-#rFeed{position:absolute;inset:0;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none}
+#rFeed{position:absolute;inset:0;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none;background:#000}
 #rFeed::-webkit-scrollbar{display:none}
-.slide{position:relative;height:100%;height:100dvh;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden}
-.frame{position:absolute;inset:0;background:#111 center/cover no-repeat}
-.frame iframe,.frame .ytbox,.frame .ytbox iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
-.frame .ytbox{top:110px;bottom:92px;height:auto}
-.frame iframe{top:110px;bottom:92px;height:auto}
-.play{position:absolute;inset:0;display:grid;place-items:center;font-size:56px;color:rgba(255,255,255,.9);text-shadow:0 2px 12px rgba(0,0,0,.6)}
+.slide{position:relative;height:100%;height:100dvh;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;background:#000}
+.frame{position:absolute;inset:0;overflow:hidden;background:#000 center/cover no-repeat}
+.frame::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.45),rgba(0,0,0,0) 22%,rgba(0,0,0,0) 62%,rgba(0,0,0,.65));pointer-events:none;z-index:1}
+.ytbox{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.ytbox iframe{position:absolute;top:50%;left:50%;width:max(100vw,56.25dvh);height:max(100dvh,177.78vw);transform:translate(-50%,-50%) scale(1.14);border:0}
+.frame>iframe{position:absolute;inset:0;width:100%;height:100%;border:0;z-index:0}
+.tap{position:absolute;inset:0;z-index:1}
+.play{position:absolute;inset:0;display:grid;place-items:center;font-size:64px;color:rgba(255,255,255,.85);text-shadow:0 2px 16px rgba(0,0,0,.6);pointer-events:none;z-index:2}
 .frame.playing .play{display:none}
-.nolink{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;background:rgba(0,0,0,.55)}
+.frame.playing.paused .play{display:grid}
+.prog{position:absolute;left:0;right:0;bottom:calc(84px + env(safe-area-inset-bottom));height:3px;background:rgba(255,255,255,.2);z-index:2}
+.prog i{display:block;height:100%;width:0;background:#fff;border-radius:2px}
+.nolink{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;background:rgba(0,0,0,.55);z-index:2}
 .openbtn{background:#ff4f7b;color:#fff;text-decoration:none;font-weight:600;border-radius:999px;padding:12px 20px}
-.side{position:absolute;right:8px;bottom:calc(150px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;z-index:2}
-.side button,.side a{background:rgba(0,0,0,.35);color:#fff;width:56px;min-height:56px;border-radius:18px;padding:4px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;font-weight:600;text-decoration:none}
-.side span{font-size:24px;line-height:1.1}
-.side button.on{background:#ff4f7b}
-.meta{position:absolute;left:12px;right:76px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:2;text-shadow:0 1px 6px rgba(0,0,0,.8);pointer-events:none}
-.meta b{display:block;font-weight:600;font-size:15px}
-.meta small{display:block;font-size:13px;opacity:.9}
+.side{position:absolute;right:6px;bottom:calc(120px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px;z-index:3}
+.side button,.side a{background:none;color:#fff;width:60px;min-height:52px;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;font-weight:600;text-decoration:none;text-shadow:0 1px 4px rgba(0,0,0,.7);border-radius:0}
+.side span{font-size:30px;line-height:1.15;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5));transition:transform .15s}
+.side button.on span{transform:scale(1.25)}
+.side button.on{color:#ff8fab}
+.meta{position:absolute;left:14px;right:80px;bottom:calc(100px + env(safe-area-inset-bottom));z-index:3;text-shadow:0 1px 6px rgba(0,0,0,.8);pointer-events:none}
+.meta b{display:block;font-weight:700;font-size:16px;margin-bottom:2px}
+.meta small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;opacity:.95;line-height:1.35}
+.heart{position:absolute;z-index:4;font-size:90px;pointer-events:none;animation:hp .8s ease-out forwards}
+@keyframes hp{0%{transform:translate(-50%,-50%) scale(.3);opacity:0}25%{transform:translate(-50%,-50%) scale(1.1);opacity:1}100%{transform:translate(-50%,-90%) scale(1);opacity:0}}
+.rtop{transition:opacity .2s}
+.rsearchbtn{position:absolute;left:12px;background:none;color:#fff;font-size:20px;min-height:36px;padding:0 6px}
 .rempty{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;color:rgba(255,255,255,.85)}
 #rStatus{position:absolute;left:0;right:0;top:50%;text-align:center;z-index:2;color:rgba(255,255,255,.8);pointer-events:none;padding:0 20px}
 #rSound{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom));z-index:3;background:#fff;color:#111}
@@ -322,8 +332,8 @@ nav.bar a{font-size:11px}
   <div id="rFeed"></div>
   <div id="rStatus"></div>
   <div class="rtop">
-    <div class="rtabs"><button type="button" id="rTabFy" class="on">Pour toi</button><button type="button" id="rTabUs">De nous</button><button type="button" class="radd" id="rAdd" hidden>＋ Lien</button></div>
-    <div id="rFyBar"><input id="rSearch" type="search" enterkeyhint="search" placeholder="🔍 Rechercher des shorts…"><div class="chips" id="rThemes"></div></div>
+    <div class="rtabs"><button type="button" class="rsearchbtn" id="rSearchBtn" aria-label="Rechercher">🔍</button><button type="button" id="rTabFy" class="on">Pour toi</button><button type="button" id="rTabUs">De nous</button><button type="button" class="radd" id="rAdd" hidden>＋ Lien</button></div>
+    <div id="rFyBar"><input id="rSearch" type="search" enterkeyhint="search" placeholder="Rechercher des shorts…" hidden><div class="chips" id="rThemes"></div></div>
   </div>
   <button id="rSound" type="button" hidden>🔊 Activer le son</button>
 </section>

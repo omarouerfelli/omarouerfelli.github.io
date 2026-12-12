@@ -14,7 +14,7 @@ const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { 
 
 let mode = 'foryou', theme = store.get('nd_theme') || 'mix', search = '';
 let feed = [], nextToken = null, loading = false, seenIds = new Set();
-let active = -1, player = null, unmuted = false, ytReady = null;
+let active = -1, player = null, unmuted = false, ytReady = null, progTimer = null, lastTap = 0, tapTimer = null;
 
 /* ---------- liens ---------- */
 function parseLink(raw) {
@@ -108,7 +108,7 @@ function slideHtml(it, i) {
     meta = `<b>${esc(it.by === me ? 'Tu as partagé' : ND.realName(it.by) + ' t’a envoyé')} · ${esc(when(it.at))}</b>${it.title ? `<small>${esc(it.title)}</small>` : ''}${other ? `<small>${other}</small>` : ''}`;
   }
   return `<div class="slide" data-i="${i}">
-    <div class="frame" ${th ? `style="background-image:url('${esc(th)}')"` : ''}>${canPlay ? '<div class="play">▶</div>' : `<div class="nolink"><div style="font-size:48px">🎬</div><p>Cette vidéo ne peut pas se lire ici.</p><a class="openbtn" href="${esc(openUrl(it))}" target="_blank" rel="noopener">Ouvrir ${it.src === 'ig' ? 'dans Instagram' : it.src === 'tt' ? 'dans TikTok' : 'le lien'}</a></div>`}</div>
+    <div class="frame" ${th ? `style="background-image:${it.src === 'yt' && it.vid ? `url('https://i.ytimg.com/vi/${esc(it.vid)}/oardefault.jpg'),` : ''}url('${esc(th)}')"` : ''}>${canPlay ? '<div class="tap"></div><div class="play">▶</div><div class="prog"><i></i></div>' : `<div class="nolink"><div style="font-size:48px">🎬</div><p>Cette vidéo ne peut pas se lire ici.</p><a class="openbtn" href="${esc(openUrl(it))}" target="_blank" rel="noopener">Ouvrir ${it.src === 'ig' ? 'dans Instagram' : it.src === 'tt' ? 'dans TikTok' : 'le lien'}</a></div>`}</div>
     <div class="side">${side}</div><div class="meta">${meta}</div></div>`;
 }
 function currentList() { return mode === 'foryou' ? feed : sharedList(); }
@@ -130,9 +130,11 @@ function refreshSide(i) {
 
 /* ---------- lecture ---------- */
 function stopActive() {
+  clearInterval(progTimer);
   if (player) { try { player.destroy(); } catch (e) {} player = null; }
   $('rFeed').querySelectorAll('.frame iframe, .frame .ytbox').forEach(f => f.remove());
-  $('rFeed').querySelectorAll('.frame.playing').forEach(f => f.classList.remove('playing'));
+  $('rFeed').querySelectorAll('.frame.playing').forEach(f => f.classList.remove('playing', 'paused'));
+  $('rFeed').querySelectorAll('.prog i').forEach(b => b.style.width = '0');
 }
 async function activate(i) {
   if (i === active || !document.body.classList.contains('reeling')) return; active = i; stopActive();
@@ -149,8 +151,11 @@ async function activate(i) {
   const box = document.createElement('div'); box.className = 'ytbox'; const inner = document.createElement('div'); box.appendChild(inner); frame.appendChild(box);
   await loadYT(); if (active !== i) return;
   player = new YT.Player(inner, {videoId: it.vid, width: '100%', height: '100%',
-    playerVars: {autoplay: 1, playsinline: 1, controls: 1, loop: 1, playlist: it.vid, rel: 0, modestbranding: 1, fs: 0},
-    events: {onReady: e => { if (unmuted) e.target.unMute(); else e.target.mute(); e.target.playVideo(); }}});
+    playerVars: {autoplay: 1, playsinline: 1, controls: 0, loop: 1, playlist: it.vid, rel: 0, modestbranding: 1, fs: 0, disablekb: 1, iv_load_policy: 3, cc_load_policy: 0},
+    events: {onReady: e => { if (unmuted) e.target.unMute(); else e.target.mute(); e.target.playVideo(); },
+      onStateChange: e => frame.classList.toggle('paused', e.data === 2)}});
+  clearInterval(progTimer); const bar = frame.querySelector('.prog i');
+  progTimer = setInterval(() => { try { const d = player?.getDuration?.(), t = player?.getCurrentTime?.(); if (bar && d) bar.style.width = Math.min(100, t / d * 100) + '%'; } catch (e) {} }, 250);
   $('rSound').hidden = unmuted;
 }
 const io = new IntersectionObserver(es => { es.forEach(e => { if (e.isIntersecting && e.intersectionRatio > .6) activate(+e.target.dataset.i); }); }, {root: null, threshold: [.6]});
@@ -162,7 +167,7 @@ $('rThemes').addEventListener('click', e => { const b = e.target.closest('[data-
 $('rSearch').addEventListener('keydown', e => { if (e.key === 'Enter') { search = $('rSearch').value.trim(); [...$('rThemes').children].forEach(x => x.classList.remove('on')); nextToken = null; seenIds = new Set(); $('rFeed').scrollTo(0, 0); fetchShorts(false); $('rSearch').blur(); } });
 function setMode(m) {
   mode = m; $('rTabFy').classList.toggle('on', m === 'foryou'); $('rTabUs').classList.toggle('on', m === 'ours');
-  $('rFyBar').hidden = m !== 'foryou'; $('rAdd').hidden = m !== 'ours'; $('rFeed').scrollTo(0, 0);
+  $('rFyBar').hidden = m !== 'foryou'; $('rSearchBtn').hidden = m !== 'foryou'; $('rAdd').hidden = m !== 'ours'; $('rFeed').scrollTo(0, 0);
   if (m === 'foryou' && !feed.length) fetchShorts(false); else renderFeed(false);
 }
 $('rTabFy').addEventListener('click', () => setMode('foryou'));
@@ -180,6 +185,26 @@ $('rSend').addEventListener('click', async () => {
   $('rSend').disabled = true; const ok = await share(info); $('rSend').disabled = false;
   if (ok) { $('rDlg').hidden = true; renderFeed(false); } else $('rErr').textContent = 'Envoi impossible.';
 });
+
+$('rFeed').addEventListener('click', e => {
+  const tap = e.target.closest('.tap'); if (!tap) return;
+  const slide = tap.closest('.slide'); const i = +slide.dataset.i; const now = Date.now();
+  if (now - lastTap < 300) {
+    clearTimeout(tapTimer); lastTap = 0;
+    const h = document.createElement('div'); h.className = 'heart'; h.textContent = '❤️';
+    const r = slide.getBoundingClientRect(); h.style.left = (e.clientX - r.left) + 'px'; h.style.top = (e.clientY - r.top) + 'px';
+    slide.appendChild(h); setTimeout(() => h.remove(), 900);
+    const it = currentList()[i];
+    if (mode === 'ours' && it) { const k = reactKey(it.note, ND.uid); if (ND.docs.get(k)?.emoji !== '❤️') ND.save(k, {emoji: '❤️', at: Date.now()}).then(() => refreshSide(i)); }
+    return;
+  }
+  lastTap = now;
+  if (!unmuted) { unmuted = true; $('rSound').hidden = true; try { player?.unMute(); player?.playVideo(); } catch (err) {} return; }
+  tapTimer = setTimeout(() => {
+    try { if (player?.getPlayerState?.() === 1) player.pauseVideo(); else player?.playVideo(); } catch (err) {}
+  }, 300);
+});
+$('rSearchBtn').addEventListener('click', () => { if (mode !== 'foryou') setMode('foryou'); const s = $('rSearch'); s.hidden = !s.hidden; if (!s.hidden) s.focus(); });
 
 /* ---------- liens avec l'appli ---------- */
 function onShow() { document.body.classList.add('reeling'); if (mode === 'foryou' && !feed.length) fetchShorts(false); else if (!$('rFeed').children.length || mode === 'ours') renderFeed(false); }
