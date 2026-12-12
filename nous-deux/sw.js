@@ -1,5 +1,5 @@
-const C = 'nous-deux-v3';
-const SHELL = ['./', './index.html', './config.js', './app.js', './supabase.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+const C = 'nous-deux-v4';
+const SHELL = ['./', './index.html', './config.js', './app.js', './supabase.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './leaflet/leaflet.js', './leaflet/leaflet.css'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k))))); self.clients.claim(); });
 self.addEventListener('fetch', e => {

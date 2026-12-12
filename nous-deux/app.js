@@ -23,7 +23,7 @@ const LISTS = [['sorties','🎡 Sorties'],['films','🎬 Films'],['restos','🍜
 const QS = ["Quel est ton souvenir préféré de nous deux ?","Qu'est-ce qui t'a fait sourire aujourd'hui ?","Où aimerais-tu qu'on parte ensemble ?","Quelle petite habitude de l'autre te fait craquer ?","Quel plat on devrait cuisiner ensemble ?","Quelle chanson te fait penser à nous ?","Qu'est-ce que tu aimerais qu'on fasse ce week-end ?","De quoi es-tu fier ou fière cette semaine ?","Quel film on devrait absolument regarder ensemble ?","Quelle est ta façon préférée de recevoir de l'affection ?","Qu'est-ce que tu as appris sur moi récemment ?","Quel serait notre rendez-vous parfait ?","Qu'est-ce qui te rend heureux ou heureuse en ce moment ?","Quel défi aimerais-tu qu'on relève à deux ?","Te souviens-tu de notre premier message ?","Quel surnom tu préfères qu'on te donne ?","Qu'est-ce qu'on devrait faire plus souvent ?","Quel est ton rêve pour dans cinq ans ?","Quel moment de la journée tu préfères passer avec moi ?","Si on avait un jour de libre sans limite, on ferait quoi ?","Quelle qualité de l'autre tu admires le plus ?","Quelle tradition aimerais-tu qu'on crée ?","Quel est ton snack préféré pour une soirée film ?","Qu'est-ce qui t'aide quand tu es stressé ou stressée ?","Quelle ville rêverais-tu de découvrir avec moi ?","Quel a été ton plus gros fou rire avec moi ?","Qu'est-ce que tu voudrais que je sache sur ta journée ?","Quelle chose simple te ferait plaisir demain ?","Quel est ton meilleur souvenir d'enfance ?","Quel sport ou activité on devrait essayer ensemble ?","Qu'est-ce qui t'a surpris chez moi au début ?","Quelle est la plus belle chose que je t'ai dite ?","Plutôt soirée cocooning ou sortie ?","Quel cadeau t'a le plus touché dans ta vie ?","Quel objectif personnel je peux t'aider à atteindre ?","Qu'est-ce que « se sentir chez soi » veut dire pour toi ?","Quelle est ta saison préférée et pourquoi ?","Quel talent caché aimerais-tu avoir ?","Quelle photo de nous tu préfères ?","Qu'est-ce qui te manque quand on n'est pas ensemble ?","Si on écrivait un livre sur nous, quel serait le titre ?","Quel est le meilleur conseil qu'on t'ait donné ?","Quel petit geste de ma part te fait du bien ?","Qu'est-ce que tu attends avec impatience ce mois-ci ?","Quelle est la chose la plus folle que tu voudrais faire une fois ?","Quel emoji nous représente le mieux ?","Quelle est ta chanson du moment ?","Où te vois-tu vivre plus tard ?","Quel est ton plat réconfort ?","Quel animal on adopterait ensemble ?"];
 
 /* ---------- état ---------- */
-const S = {nick: {}, info: {}, status: null, moods: {}, reads: {}, notes: [], answers: [], items: [], photos: [], dates: []};
+const S = {locs: {}, nick: {}, info: {}, status: null, moods: {}, reads: {}, notes: [], answers: [], items: [], photos: [], dates: []};
 const docs = new Map();
 let sb = null, couple = store.get('nd_couple'), uid = null, loaded = false, showCode = false;
 let listTab = 'sorties', lbPhoto = null, page = 'accueil';
@@ -36,7 +36,7 @@ function banner(t) { const b = $('banner'); b.textContent = t; b.hidden = !t; }
 const pop = el => { el.animate?.([{transform: 'scale(.9)'}, {transform: 'scale(1)'}], {duration: 180}); };
 
 function rebuild() {
-  Object.assign(S, {nick: {}, info: {}, status: null, moods: {}, reads: {}, notes: [], answers: [], items: [], photos: [], dates: []});
+  Object.assign(S, {locs: {}, nick: {}, info: {}, status: null, moods: {}, reads: {}, notes: [], answers: [], items: [], photos: [], dates: []});
   for (const [path, d] of docs) {
     const [col, id] = path.split('/');
     if (path === 'couple/info') S.info = d || {};
@@ -49,6 +49,7 @@ function rebuild() {
     else if (col === 'items') S.items.push(d);
     else if (col === 'photos') { if (safeUrl(d.url)) S.photos.push(d); }
     else if (col === 'dates') { if (d.date) S.dates.push(d); }
+    else if (col === 'locs') { if (typeof d.lat === 'number' && typeof d.lng === 'number') S.locs[id] = d; }
   }
   S.photos.sort((a, b) => b.at - a.at);
 }
@@ -339,6 +340,52 @@ function stopRec(send) {
 $('recSend').addEventListener('click', () => stopRec(true));
 $('recCancel').addEventListener('click', () => stopRec(false));
 
+/* localisation */
+const LOC_ON = () => store.get('nd_loc_' + couple) === '1';
+let watchId = null, lastSent = 0, map = null, layer = null, fitted = '';
+function haversine(a, b) { const R = 6371, r = x => x * Math.PI / 180; const dLa = r(b.lat - a.lat), dLo = r(b.lng - a.lng); const h = Math.sin(dLa / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); }
+const fmtKm = k => k < 1 ? Math.round(k * 1000) + ' m' : (k < 10 ? k.toFixed(1).replace('.', ',') : Math.round(k).toLocaleString('fr-FR')) + ' km';
+function sendPos(p, force) {
+  const now = Date.now(); if (!force && now - lastSent < 60000) return; lastSent = now;
+  save('locs/' + uid, {lat: +p.coords.latitude.toFixed(5), lng: +p.coords.longitude.toFixed(5), acc: Math.round(p.coords.accuracy || 0), at: now});
+}
+function startWatch() {
+  if (!navigator.geolocation || watchId !== null || !uid) return;
+  watchId = navigator.geolocation.watchPosition(p => sendPos(p, false), err => {
+    if (err.code === 1) { store.set('nd_loc_' + couple, null); stopWatch(); $('locNote').textContent = 'Localisation refusée. Autorise-la dans les Réglages du téléphone (Confidentialité, puis Service de localisation, puis Safari).'; renderLoc(); }
+  }, {enableHighAccuracy: true, maximumAge: 30000, timeout: 20000});
+}
+function stopWatch() { if (watchId !== null) navigator.geolocation.clearWatch(watchId); watchId = null; }
+$('locShare').addEventListener('click', () => {
+  if (!navigator.geolocation) { banner('Ton téléphone ne permet pas la localisation ici.'); return; }
+  $('locShare').textContent = 'Localisation…';
+  navigator.geolocation.getCurrentPosition(p => { store.set('nd_loc_' + couple, '1'); sendPos(p, true); startWatch(); renderLoc(); },
+    err => { $('locNote').textContent = err.code === 1 ? 'Localisation refusée. Autorise-la dans les Réglages du téléphone (Confidentialité, puis Service de localisation).' : 'Position introuvable, réessaie dehors ou avec le Wi-Fi activé.'; renderLoc(); },
+    {enableHighAccuracy: true, timeout: 20000});
+});
+$('locStop').addEventListener('click', () => { store.set('nd_loc_' + couple, null); stopWatch(); del('locs/' + uid); });
+function renderLoc() {
+  const on = couple && LOC_ON();
+  $('locShare').textContent = on ? '📍 Mettre à jour' : 'Partager ma position';
+  $('locStop').hidden = !on;
+  if (on) startWatch(); else stopWatch();
+  const ids = Object.keys(S.locs);
+  $('locList').innerHTML = ids.length ? ids.map(id => { const l = S.locs[id]; return `<div>${esc(S.moods[id]?.emoji || '📍')} <b style="color:var(--ink);font-weight:600">${esc(realName(id))}</b> · ${esc(when(l.at))}</div>`; }).join('') : 'Personne ne partage sa position pour l’instant.';
+  const pair = ids.length >= 2 ? haversine(S.locs[ids[0]], S.locs[ids[1]]) : null;
+  $('dist').textContent = pair != null ? fmtKm(pair) : '';
+  $('map').hidden = !ids.length;
+  if (!ids.length || !window.L) return;
+  if (!map) {
+    map = L.map('map', {zoomControl: false, attributionControl: true});
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '© OpenStreetMap'}).addTo(map);
+    layer = L.layerGroup().addTo(map);
+  }
+  layer.clearLayers();
+  const pts = ids.map(id => { const l = S.locs[id]; const ic = L.divIcon({className: '', html: `<div class="pin"><span>${esc(S.moods[id]?.emoji || '💗')}</span><b>${esc(realName(id))}</b></div>`, iconSize: [0, 0]}); L.marker([l.lat, l.lng], {icon: ic}).addTo(layer); return [l.lat, l.lng]; });
+  const key = pts.map(p => p.join(',')).join('|');
+  if (key !== fitted) { fitted = key; setTimeout(() => { map.invalidateSize(); if (pts.length > 1) map.fitBounds(pts, {padding: [50, 50], maxZoom: 15}); else map.setView(pts[0], 14); }, 50); }
+}
+
 /* listes */
 function renderLists() {
   $('lTabs').innerHTML = LISTS.map(([k, l]) => { const c = S.items.filter(i => i.list === k && !i.done).length; return `<button class="tab ${k === listTab ? 'on' : ''}" type="button" data-k="${k}">${l}${c ? ' · ' + c : ''}</button>`; }).join('');
@@ -350,7 +397,7 @@ $('items').addEventListener('click', e => { const t = e.target.closest('[data-t]
 const addItem = async () => { const v = $('lIn').value.trim(); if (!v) return; const id = rid(); $('lIn').value = ''; await save('items/' + id, {id, list: listTab, text: v, done: false, by: uid, at: Date.now()}); };
 $('lAdd').addEventListener('click', addItem); $('lIn').addEventListener('keydown', e => { if (e.key === 'Enter') addItem(); });
 
-function renderAll() { renderHero(); renderMoods(); renderDates(); renderQuestion(); renderChat(); renderLists(); renderPhotos(); renderOnb(); }
+function renderAll() { renderLoc(); renderHero(); renderMoods(); renderDates(); renderQuestion(); renderChat(); renderLists(); renderPhotos(); renderOnb(); }
 
 /* resynchronise quand on revient sur l'appli */
 document.addEventListener('visibilitychange', () => { if (!document.hidden && sb && couple) { loadAll(); subscribe(); } markRead(); });
