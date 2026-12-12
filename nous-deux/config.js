@@ -2,5 +2,6 @@
 window.ND_CONFIG = {
   url: "https://pugebdcljzpsbxpfqzsp.supabase.co",
   key: "sb_publishable_rS-nQJ1IPtmrltgo6Y2aIQ_KsIQZIXq",
+  yt: "", // clé YouTube Data API (à ajouter)
   vapid: "BPddOcYRq9WJzv9Eg89bLSskPdL-Y60nYp62leRrUcnUPfFeCzSbcltuH56J5HglLhpqVrIyR9IVAcAXuTDIE-w"
 };

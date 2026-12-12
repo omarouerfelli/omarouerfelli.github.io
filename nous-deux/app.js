@@ -133,7 +133,7 @@ async function joinCode(code) {
 function newCode() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; const r = crypto.getRandomValues(new Uint32Array(12)); return [...r].map(x => A[x % A.length]).join(''); }
 
 /* ---------- navigation ---------- */
-const PAGES = ['accueil', 'messages', 'nous', 'listes', 'photos'];
+const PAGES = ['accueil', 'messages', 'reels', 'nous', 'listes', 'photos'];
 function route() {
   let p = (location.hash || '#accueil').slice(1); if (!PAGES.includes(p)) p = 'accueil'; page = p;
   const pid = p === 'messages' ? 'chat' : p;
@@ -141,6 +141,7 @@ function route() {
   document.querySelectorAll('nav.bar a').forEach(a => a.classList.toggle('on', a.dataset.p === p));
   document.body.classList.toggle('chatting', p === 'messages'); $('composer').hidden = p !== 'messages';
   if (p === 'messages') { renderChat(true); markRead(); }
+  window.ND?.reels?.shown(p === 'reels');
   renderBadge();
 }
 addEventListener('hashchange', () => { route(); if (page !== 'messages') scrollTo(0, 0); });
@@ -276,6 +277,7 @@ function renderChat(force) {
     if (n.kind === 'photo') body = `<div class="bub media"><img src="${u}" alt="" loading="lazy" data-full="1"></div>`;
     else if (n.kind === 'video') body = `<div class="bub media"><video src="${u}" controls playsinline preload="metadata"></video></div>`;
     else if (n.kind === 'vnote') body = `<div class="bub vnote"><video src="${u}" controls playsinline preload="metadata"></video></div>`;
+    else if (n.kind === 'share') { const th = window.ND?.reels?.thumbOf(n) || ''; body = `<a class="bub sharecard" href="#reels">${th ? `<img src="${esc(th)}" alt="" loading="lazy">` : '<div class="shph">🎬</div>'}<span>🎬 ${esc(n.title || 'Vidéo partagée')}<small>Regarder dans Reels ▶</small></span></a>`; }
     else if (n.kind === 'audio') body = `<div class="bub audio"><audio src="${u}" controls preload="metadata"></audio></div>`;
     else body = `<div class="bub ${n.gesture ? 'big' : ''}">${esc(n.text).replace(/\n/g, '<br>')}</div>`;
     const extra = n.kind === 'audio' && n.dur ? ' · 🎙️ ' + fmtDur(n.dur) : '';
@@ -397,7 +399,9 @@ $('items').addEventListener('click', e => { const t = e.target.closest('[data-t]
 const addItem = async () => { const v = $('lIn').value.trim(); if (!v) return; const id = rid(); $('lIn').value = ''; await save('items/' + id, {id, list: listTab, text: v, done: false, by: uid, at: Date.now()}); };
 $('lAdd').addEventListener('click', addItem); $('lIn').addEventListener('keydown', e => { if (e.key === 'Enter') addItem(); });
 
-function renderAll() { renderLoc(); renderHero(); renderMoods(); renderDates(); renderQuestion(); renderChat(); renderLists(); renderPhotos(); renderOnb(); }
+function renderAll() { renderLoc(); renderHero(); renderMoods(); renderDates(); renderQuestion(); renderChat(); renderLists(); renderPhotos(); renderOnb(); window.ND?.reels?.changed(); }
+
+window.ND = {esc, rid, when, save, del, realName, docs, get S() { return S; }, get uid() { return uid; }};
 
 /* resynchronise quand on revient sur l'appli */
 document.addEventListener('visibilitychange', () => { if (!document.hidden && sb && couple) { loadAll(); subscribe(); } markRead(); });

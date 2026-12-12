@@ -278,7 +278,65 @@ nav.bar a{position:relative}
         <div class="grid" id="grid"></div>
   </div>
 </section>
+<style>
+body.reeling{overflow:hidden;padding-bottom:0}
+body.reeling nav.bar{background:rgba(20,10,16,.85);box-shadow:none}
+body.reeling nav.bar a{color:rgba(255,255,255,.7)}
+#p-reels{position:fixed;inset:0;background:#000;color:#fff;z-index:4;padding:0}
+.rtop{position:absolute;left:0;right:0;top:0;z-index:3;padding:calc(10px + env(safe-area-inset-top)) 12px 8px;background:linear-gradient(rgba(0,0,0,.7),rgba(0,0,0,0))}
+.rtabs{display:flex;justify-content:center;align-items:center;gap:18px}
+.rtabs button{background:none;color:rgba(255,255,255,.65);font-weight:600;padding:0 4px;min-height:40px;font-size:17px;border-radius:0}
+.rtabs button.on{color:#fff;border-bottom:2px solid #fff}
+.rtabs .radd{position:absolute;right:12px;background:#ff4f7b;color:#fff;font-size:14px;min-height:36px;padding:0 14px;border-radius:999px}
+.rchip{flex:none;background:rgba(255,255,255,.16);color:#fff;font-size:13px;font-weight:500;min-height:34px;padding:0 12px}
+.rchip.on{background:#fff;color:#111}
+#rSearch{background:rgba(255,255,255,.16);color:#fff;min-height:40px;padding:8px 14px;margin:6px 0}
+#rSearch::placeholder{color:rgba(255,255,255,.6)}
+#rFeed{position:absolute;inset:0;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none}
+#rFeed::-webkit-scrollbar{display:none}
+.slide{position:relative;height:100%;height:100dvh;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden}
+.frame{position:absolute;inset:0;background:#111 center/cover no-repeat}
+.frame iframe,.frame .ytbox,.frame .ytbox iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.frame .ytbox{top:110px;bottom:92px;height:auto}
+.frame iframe{top:110px;bottom:92px;height:auto}
+.play{position:absolute;inset:0;display:grid;place-items:center;font-size:56px;color:rgba(255,255,255,.9);text-shadow:0 2px 12px rgba(0,0,0,.6)}
+.frame.playing .play{display:none}
+.nolink{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;background:rgba(0,0,0,.55)}
+.openbtn{background:#ff4f7b;color:#fff;text-decoration:none;font-weight:600;border-radius:999px;padding:12px 20px}
+.side{position:absolute;right:8px;bottom:calc(150px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;z-index:2}
+.side button,.side a{background:rgba(0,0,0,.35);color:#fff;width:56px;min-height:56px;border-radius:18px;padding:4px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;font-weight:600;text-decoration:none}
+.side span{font-size:24px;line-height:1.1}
+.side button.on{background:#ff4f7b}
+.meta{position:absolute;left:12px;right:76px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:2;text-shadow:0 1px 6px rgba(0,0,0,.8);pointer-events:none}
+.meta b{display:block;font-weight:600;font-size:15px}
+.meta small{display:block;font-size:13px;opacity:.9}
+.rempty{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;color:rgba(255,255,255,.85)}
+#rStatus{position:absolute;left:0;right:0;top:50%;text-align:center;z-index:2;color:rgba(255,255,255,.8);pointer-events:none;padding:0 20px}
+#rSound{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom));z-index:3;background:#fff;color:#111}
+.sharecard{display:flex;gap:10px;align-items:center;text-decoration:none;color:inherit;padding:6px!important}
+.sharecard img,.sharecard .shph{width:64px;height:84px;object-fit:cover;border-radius:12px;flex:none;background:#000;display:grid;place-items:center;font-size:26px}
+.sharecard span{font-size:14px;font-weight:500}.sharecard small{display:block;opacity:.8;font-size:12px;margin-top:4px}
+nav.bar a{font-size:11px}
+</style>
+<section class="panel" id="p-reels">
+  <div id="rFeed"></div>
+  <div id="rStatus"></div>
+  <div class="rtop">
+    <div class="rtabs"><button type="button" id="rTabFy" class="on">Pour toi</button><button type="button" id="rTabUs">De nous</button><button type="button" class="radd" id="rAdd" hidden>＋ Lien</button></div>
+    <div id="rFyBar"><input id="rSearch" type="search" enterkeyhint="search" placeholder="🔍 Rechercher des shorts…"><div class="chips" id="rThemes"></div></div>
+  </div>
+  <button id="rSound" type="button" hidden>🔊 Activer le son</button>
+</section>
 </main>
+<div class="sheet" id="rDlg" hidden>
+  <div class="in">
+    <h2>Partager une vidéo</h2>
+    <p class="mute" style="margin:0 0 10px">Dans TikTok ou YouTube : Partager, puis « Copier le lien ». Colle-le ici.</p>
+    <input id="rLink" inputmode="url" autocomplete="off" placeholder="https://…">
+    <p class="mute" id="rErr" style="color:#e8365f;margin:6px 0"></p>
+    <div class="row" style="justify-content:flex-end;flex-wrap:wrap"><button class="soft" id="rPaste" type="button">Coller</button><button class="soft" id="rCancel" type="button">Annuler</button><button id="rSend" type="button">Envoyer 💌</button></div>
+  </div>
+</div>
 
 <style>
 .sheet{position:fixed;inset:0;background:rgba(20,6,12,.55);display:flex;align-items:flex-end;justify-content:center;z-index:9}
@@ -347,7 +405,7 @@ nav.bar a{position:relative}
 </div>
 
 <style>
-nav.bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));width:min(560px,calc(100% - 24px));background:var(--card);border-radius:26px;box-shadow:0 10px 30px rgba(0,0,0,.15);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px;z-index:5}
+nav.bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));width:min(560px,calc(100% - 24px));background:var(--card);border-radius:26px;box-shadow:0 10px 30px rgba(0,0,0,.15);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding:6px;z-index:5}
 nav.bar a{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:56px;text-decoration:none;color:var(--mute);font-size:12px;font-weight:600;border-radius:20px}
 nav.bar a span{font-size:22px;line-height:1.1}
 nav.bar a.on{color:#fff;background:var(--rose)}
@@ -355,6 +413,7 @@ nav.bar a.on{color:#fff;background:var(--rose)}
 <nav class="bar">
   <a href="#accueil" data-p="accueil"><span>🏠</span>Accueil</a>
   <a href="#messages" data-p="messages"><span>💬</span>Messages<b class="badge" id="badge" hidden></b></a>
+  <a href="#reels" data-p="reels"><span>🎬</span>Reels<b class="badge" id="rBadge" hidden></b></a>
   <a href="#nous" data-p="nous"><span>❓</span>Question</a>
   <a href="#listes" data-p="listes"><span>📝</span>Listes</a>
   <a href="#photos" data-p="photos"><span>📷</span>Photos</a>
@@ -364,5 +423,6 @@ nav.bar a.on{color:#fff;background:var(--rose)}
 <script src="supabase.js"></script>
 <script src="leaflet/leaflet.js"></script>
 <script src="app.js"></script>
+<script src="reels.js"></script>
 </body>
 </html>
