@@ -10,8 +10,13 @@ const when = t => { if (!t) return ''; const d = new Date(t); const k = d.getFul
 const safeUrl = u => typeof u === 'string' && u.startsWith('https://') ? u : '';
 const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} } };
 
-const MOODS = ['😊','🥰','😍','😘','🤗','😌','😇','🥳','😎','🤪','😂','🫠','😴','🥱','🤒','🤕','😢','😭','🥺','😤','😡','😰','🤯','😶','🙃','🤤','🫶','💪','🔥','❄️','☀️','🌧️','🌈','💤','🍀','✨'];
+const HEARTS = ['❤️','🩷','🧡','💛','💚','💙','🩵','💜','🤎','🖤','🩶','🤍','❤️‍🔥','❤️‍🩹','💖','💗','💓','💞','💕','💘','💝','💟','❣️','♥️','💔','😍','🥰','😘','😻','💑','💏','🫶','💌','💋','🌹'];
+const RAINMIX = ['❤️','💖','💕','💗','💘','💞','🩷'];
+const HEART_RE = new RegExp([...HEARTS, '❤', '♥', '❣'].sort((a, b) => b.length - a.length).map(e => e.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'u');
+const heartIn = t => (String(t || '').match(HEART_RE) || [])[0];
+const MOODS = ['😊','🥰','😍','😘','🤗','😌','😇','🥳','😎','🤪','😂','🫠','😴','🥱','🤒','🤕','😢','😭','🥺','😤','😡','😰','🤯','😶','🙃','🤤','🫶','💪','🔥','❄️','☀️','🌧️','🌈','💤','🍀','✨'].concat(HEARTS).filter((e, i, a) => a.indexOf(e) === i);
 const SITS = [
+ ['Les cœurs', HEARTS],
  ['Ensemble', ['💞','🥰','🫶','💑','💏','🏠','🛋️','🍿','🎬','🎮','🎲','🧩','🍝','🍕','🍣','🍔','☕','🍷','🛁','🌙']],
  ['Loin l’un de l’autre', ['✈️','🌍','🚆','🚗','🚌','📞','📱','💌','⏳','🗓️','🥺','🫂','💭','🌉']],
  ['Chacun de son côté', ['📚','✍️','💼','💻','🏢','🏋️','🏐','⚽','🏃','🚿','🛒','🧹','🍳','👨‍👩‍👧','🚗','💤']],
@@ -56,12 +61,41 @@ function rebuild() {
 let raf = 0;
 function refresh() { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; rebuild(); renderAll(); markRead(); }); }
 
+/* ---------- pluie de cœurs ---------- */
+let pendingRain = null;
+function rain(e, n) {
+  if (document.hidden) { pendingRain = [e, n]; return; }
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) n = Math.min(n, 8);
+  const box = document.createElement('div'); box.className = 'hrain'; document.body.append(box);
+  const big = document.createElement('span'); big.className = 'pop'; big.textContent = e; box.append(big);
+  big.animate([{transform: 'scale(.2)', opacity: 0}, {transform: 'scale(1.15)', opacity: 1, offset: .35}, {transform: 'scale(1)', opacity: 1, offset: .6}, {transform: 'scale(1.4)', opacity: 0}], {duration: 1600, easing: 'ease-out', fill: 'both'});
+  for (let i = 0; i < n; i++) {
+    const s = document.createElement('span'); s.textContent = Math.random() < .6 ? e : RAINMIX[Math.floor(Math.random() * RAINMIX.length)];
+    s.style.left = (Math.random() * 100) + '%'; s.style.fontSize = (22 + Math.random() * 36) + 'px'; box.append(s);
+    const drift = (Math.random() - .5) * 140, rot = (Math.random() - .5) * 70;
+    s.animate([{transform: 'translate(0,0) scale(.6)', opacity: 0}, {opacity: 1, offset: .12}, {transform: `translate(${drift}px,-115vh) scale(1.1) rotate(${rot}deg)`, opacity: .85}], {duration: 2600 + Math.random() * 2200, delay: Math.random() * 1400, easing: 'cubic-bezier(.2,.6,.4,1)', fill: 'both'});
+  }
+  try { navigator.vibrate?.([60, 40, 60]); } catch (_) {}
+  setTimeout(() => box.remove(), 5600);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && pendingRain) { const p = pendingRain; pendingRain = null; setTimeout(() => rain(...p), 300); } });
+// Renvoie le cœur à faire pleuvoir si ce changement en apporte un nouveau.
+function heartOf(path, d, prev) {
+  if (!d) return null;
+  const col = path.split('/')[0];
+  if (col === 'notes') return prev || d.kind ? null : heartIn(d.text);
+  if (col === 'moods' || path === 'couple/status') return prev && prev.at === d.at ? null : heartIn(d.emoji);
+  return null;
+}
+const authorOf = (path, d) => path.startsWith('moods/') ? path.split('/')[1] : d.by;
+
 /* ---------- Supabase ---------- */
 const CFG = window.ND_CONFIG || {};
 const configured = /^https:\/\//.test(CFG.url || '') && CFG.key && !/COLLE_ICI/.test(CFG.key);
 
 async function save(path, data) {
   if (!sb || !couple) { banner('Pas encore connecté.'); return false; }
+  const h = heartOf(path, data, docs.get(path)); if (h) rain(h, 18);
   docs.set(path, data); refresh();
   const {error} = await sb.from('docs').upsert({couple, path, data, updated_at: new Date().toISOString()});
   if (error) { banner('Enregistrement impossible : ' + error.message); return false; }
@@ -81,6 +115,7 @@ async function loadAll() {
     data.forEach(r => fresh.set(r.path, r.data));
     if (data.length < 1000) break; from += 1000;
   }
+  if (loaded) { for (const [k, v] of fresh) { const h = heartOf(k, v, docs.get(k)); if (h && authorOf(k, v) !== uid && Date.now() - (v.at || 0) < 600000) { rain(h, 45); break; } } }
   docs.clear(); fresh.forEach((v, k) => docs.set(k, v)); loaded = true; banner(''); refresh();
 }
 let channel = null;
@@ -94,7 +129,9 @@ function subscribe() {
 function onChange(p) {
   if (p.eventType === 'DELETE') { const o = p.old || {}; if (o.couple === couple && o.path) { docs.delete(o.path); refresh(); } return; }
   const n = p.new || {}; if (n.couple !== couple || !n.path) return;
-  docs.set(n.path, n.data || {}); refresh();
+  const d = n.data || {}; const h = heartOf(n.path, d, docs.get(n.path));
+  if (h && authorOf(n.path, d) !== uid && Date.now() - (d.at || 0) < 600000) rain(h, 45);
+  docs.set(n.path, d); refresh();
 }
 const extOf = t => ({'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'video/webm': 'webm', 'audio/mp4': 'm4a', 'audio/mpeg': 'mp3', 'audio/webm': 'webm', 'audio/ogg': 'ogg'}[(t || '').split(';')[0]] || 'bin');
 async function upload(blob) {
@@ -258,8 +295,10 @@ $('qSave').addEventListener('click', async () => { const v = $('qIn').value.trim
 
 /* ---------- messagerie ---------- */
 $('gestures').innerHTML = GESTURES.map(([e, t]) => `<button class="gest" type="button" data-e="${e}" data-t="${esc(t)}"><span>${e}</span>${esc(t)}</button>`).join('');
-$('gToggle').addEventListener('click', () => { $('gestures').hidden = !$('gestures').hidden; });
-$('gestures').addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; pop(b); $('gestures').hidden = true; const id = rid(); await save('notes/' + id, {id, by: uid, text: b.dataset.e + ' ' + b.dataset.t, gesture: true, at: Date.now()}); });
+$('hearts').innerHTML = HEARTS.map(e => `<button class="ebtn" type="button" data-e="${e}" aria-label="${e}">${e}</button>`).join('');
+$('gToggle').addEventListener('click', () => { const h = !$('gestures').hidden; $('gestures').hidden = h; $('hearts').hidden = h; });
+$('hearts').addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; pop(b); $('gestures').hidden = true; $('hearts').hidden = true; const id = rid(); await save('notes/' + id, {id, by: uid, text: b.dataset.e, gesture: true, at: Date.now()}); });
+$('gestures').addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; pop(b); $('gestures').hidden = true; $('hearts').hidden = true; const id = rid(); await save('notes/' + id, {id, by: uid, text: b.dataset.e + ' ' + b.dataset.t, gesture: true, at: Date.now()}); });
 const nearBottom = () => innerHeight + scrollY >= document.body.scrollHeight - 160;
 let lastCount = 0;
 const fmtDur = s => Math.floor(s / 60) + ':' + pad(Math.floor(s % 60));
