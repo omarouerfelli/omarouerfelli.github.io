@@ -28,7 +28,7 @@ const LISTS = [['sorties','🎡 Sorties'],['films','🎬 Films'],['restos','🍜
 const QS = ["Quel est ton souvenir préféré de nous deux ?","Qu'est-ce qui t'a fait sourire aujourd'hui ?","Où aimerais-tu qu'on parte ensemble ?","Quelle petite habitude de l'autre te fait craquer ?","Quel plat on devrait cuisiner ensemble ?","Quelle chanson te fait penser à nous ?","Qu'est-ce que tu aimerais qu'on fasse ce week-end ?","De quoi es-tu fier ou fière cette semaine ?","Quel film on devrait absolument regarder ensemble ?","Quelle est ta façon préférée de recevoir de l'affection ?","Qu'est-ce que tu as appris sur moi récemment ?","Quel serait notre rendez-vous parfait ?","Qu'est-ce qui te rend heureux ou heureuse en ce moment ?","Quel défi aimerais-tu qu'on relève à deux ?","Te souviens-tu de notre premier message ?","Quel surnom tu préfères qu'on te donne ?","Qu'est-ce qu'on devrait faire plus souvent ?","Quel est ton rêve pour dans cinq ans ?","Quel moment de la journée tu préfères passer avec moi ?","Si on avait un jour de libre sans limite, on ferait quoi ?","Quelle qualité de l'autre tu admires le plus ?","Quelle tradition aimerais-tu qu'on crée ?","Quel est ton snack préféré pour une soirée film ?","Qu'est-ce qui t'aide quand tu es stressé ou stressée ?","Quelle ville rêverais-tu de découvrir avec moi ?","Quel a été ton plus gros fou rire avec moi ?","Qu'est-ce que tu voudrais que je sache sur ta journée ?","Quelle chose simple te ferait plaisir demain ?","Quel est ton meilleur souvenir d'enfance ?","Quel sport ou activité on devrait essayer ensemble ?","Qu'est-ce qui t'a surpris chez moi au début ?","Quelle est la plus belle chose que je t'ai dite ?","Plutôt soirée cocooning ou sortie ?","Quel cadeau t'a le plus touché dans ta vie ?","Quel objectif personnel je peux t'aider à atteindre ?","Qu'est-ce que « se sentir chez soi » veut dire pour toi ?","Quelle est ta saison préférée et pourquoi ?","Quel talent caché aimerais-tu avoir ?","Quelle photo de nous tu préfères ?","Qu'est-ce qui te manque quand on n'est pas ensemble ?","Si on écrivait un livre sur nous, quel serait le titre ?","Quel est le meilleur conseil qu'on t'ait donné ?","Quel petit geste de ma part te fait du bien ?","Qu'est-ce que tu attends avec impatience ce mois-ci ?","Quelle est la chose la plus folle que tu voudrais faire une fois ?","Quel emoji nous représente le mieux ?","Quelle est ta chanson du moment ?","Où te vois-tu vivre plus tard ?","Quel est ton plat réconfort ?","Quel animal on adopterait ensemble ?"];
 
 /* ---------- état ---------- */
-const S = {locs: {}, nick: {}, info: {}, status: null, moods: {}, reads: {}, notes: [], answers: [], items: [], photos: [], dates: []};
+const S = {locs: {}, nick: {}, info: {}, status: null, moods: {}, sleep: {}, reads: {}, notes: [], answers: [], items: [], photos: [], dates: []};
 const docs = new Map();
 let sb = null, couple = store.get('nd_couple'), uid = null, loaded = false, showCode = false;
 let listTab = 'sorties', lbPhoto = null, page = 'accueil';
@@ -41,13 +41,14 @@ function banner(t) { const b = $('banner'); b.textContent = t; b.hidden = !t; }
 const pop = el => { el.animate?.([{transform: 'scale(.9)'}, {transform: 'scale(1)'}], {duration: 180}); };
 
 function rebuild() {
-  Object.assign(S, {locs: {}, nick: {}, info: {}, status: null, moods: {}, reads: {}, notes: [], answers: [], items: [], photos: [], dates: []});
+  Object.assign(S, {locs: {}, nick: {}, info: {}, status: null, moods: {}, sleep: {}, reads: {}, notes: [], answers: [], items: [], photos: [], dates: []});
   for (const [path, d] of docs) {
     const [col, id] = path.split('/');
     if (path === 'couple/info') S.info = d || {};
     else if (path === 'couple/status') S.status = d;
     else if (col === 'people') S.nick[id] = d.nick;
     else if (col === 'moods') S.moods[id] = d;
+    else if (col === 'sleep') S.sleep[id] = d;
     else if (col === 'reads') S.reads[id] = d.at;
     else if (col === 'notes') S.notes.push(d);
     else if (col === 'answers') S.answers.push(d);
@@ -242,9 +243,19 @@ $('sitCats').addEventListener('click', async e => { const b = e.target.closest('
 /* humeurs */
 $('moodPick').innerHTML = MOODS.map(e => `<button class="ebtn" type="button" data-e="${e}" aria-label="${e}">${e}</button>`).join('');
 $('moodPick').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; pop(b); save('moods/' + uid, {emoji: b.dataset.e, at: Date.now()}); });
+const sleepLine = id => { const z = S.sleep[id]; if (!z) return ''; const t = new Date(z.at); const h = pad(t.getHours()) + ':' + pad(t.getMinutes()); const old = Date.now() - z.at > 864e5; return `<span class="zz ${z.state === 'asleep' ? 'dodo' : ''}">${z.state === 'asleep' ? '😴 Dort' : '☀️ Réveillé·e'} ${old ? 'le ' + esc(when(z.at)) : 'depuis ' + h}</span>`; };
+async function setSleep(state) {
+  if (!uid) return;
+  if (S.sleep[uid]?.state === state && Date.now() - S.sleep[uid].at < 6e4) return;
+  const at = Date.now();
+  if (await save('sleep/' + uid, {state, at})) { const id = rid(); await save('notes/' + id, {id, by: uid, text: state === 'asleep' ? '😴 Je dors, bonne nuit' : '☀️ Je suis réveillé·e', gesture: true, at: at + 1}); }
+}
+$('wakeBtn').addEventListener('click', e => { pop(e.currentTarget); setSleep('awake'); });
+$('sleepBtn').addEventListener('click', e => { pop(e.currentTarget); setSleep('asleep'); });
 function renderMoods() {
   const ids = [...new Set([uid, ...Object.keys(S.nick)])].filter(Boolean).slice(0, 2); while (ids.length < 2) ids.push('?');
-  $('moods').innerHTML = ids.map(id => { const m = S.moods[id]; return `<div class="mood"><div class="e">${m ? esc(m.emoji) : '🤍'}</div><b>${esc(id === '?' ? 'En attente…' : realName(id))}</b><span class="mute">${m ? esc(when(m.at)) : 'pas encore'}</span></div>`; }).join('');
+  $('moods').innerHTML = ids.map(id => { const m = S.moods[id]; return `<div class="mood"><div class="e">${m ? esc(m.emoji) : '🤍'}</div><b>${esc(id === '?' ? 'En attente…' : realName(id))}</b><span class="mute">${m ? esc(when(m.at)) : 'pas encore'}</span>${sleepLine(id)}</div>`; }).join('');
+  const z = S.sleep[uid]?.state; $('wakeBtn').classList.toggle('on', z === 'awake'); $('sleepBtn').classList.toggle('on', z === 'asleep');
   const mine = S.moods[uid]?.emoji; [...$('moodPick').children].forEach(b => b.classList.toggle('on', b.dataset.e === mine));
 }
 

@@ -88,10 +88,17 @@ textarea{resize:none;min-height:56px}
   .mood b{display:block;font-weight:600;font-size:15px}
   .ebtn{background:var(--soft);color:inherit;font-size:28px;width:54px;height:54px;padding:0;border-radius:18px}
   .ebtn.on{background:var(--rose)}
+  .mood .zz{display:block;margin-top:6px;font-size:13px;font-weight:600;color:#c77700}
+  .mood .zz.dodo{color:#6a5acd}
+  .zbtns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:14px}
+  .zbtns button{min-height:52px;background:var(--soft);color:var(--ink);font-size:15px;padding:0 10px}
+  #wakeBtn.on{background:#ffb020;color:#fff}
+  #sleepBtn.on{background:#6a5acd;color:#fff}
   </style>
   <div class="card">
     <h2>Comment tu te sens ?</h2>
     <div class="moods" id="moods"></div>
+    <div class="zbtns"><button id="wakeBtn" type="button">☀️ Je suis réveillé·e</button><button id="sleepBtn" type="button">😴 Je dors</button></div>
     <div class="chips" id="moodPick" aria-label="Choisir mon humeur"></div>
     <p class="mute" style="margin:6px 0 0">Un geste suffit, l'autre le voit tout de suite.</p>
   </div>
@@ -436,7 +443,7 @@ nav.bar a.on{color:#fff;background:var(--rose)}
 <script src="config.js"></script>
 <script src="supabase.js"></script>
 <script src="leaflet/leaflet.js"></script>
-<script src="app.js?v=10"></script>
+<script src="app.js?v=11"></script>
 <script src="reels.js"></script>
 </body>
 </html>
