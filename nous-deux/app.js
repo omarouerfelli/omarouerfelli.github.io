@@ -171,7 +171,7 @@ async function joinCode(code) {
 function newCode() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; const r = crypto.getRandomValues(new Uint32Array(12)); return [...r].map(x => A[x % A.length]).join(''); }
 
 /* ---------- navigation ---------- */
-const PAGES = ['accueil', 'messages', 'reels', 'nous', 'listes', 'photos'];
+const PAGES = ['accueil', 'messages', 'reels', 'musique', 'nous', 'listes', 'photos'];
 function route() {
   let p = (location.hash || '#accueil').slice(1); if (!PAGES.includes(p)) p = 'accueil'; page = p;
   const pid = p === 'messages' ? 'chat' : p;
@@ -180,6 +180,7 @@ function route() {
   document.body.classList.toggle('chatting', p === 'messages'); $('composer').hidden = p !== 'messages';
   if (p === 'messages') { renderChat(true); markRead(); }
   window.ND?.reels?.shown(p === 'reels');
+  window.ND?.music?.reels(p === 'reels'); window.ND?.music?.shown(p === 'musique');
   renderBadge();
 }
 addEventListener('hashchange', () => { route(); if (page !== 'messages') scrollTo(0, 0); });
@@ -449,7 +450,7 @@ $('items').addEventListener('click', e => { const t = e.target.closest('[data-t]
 const addItem = async () => { const v = $('lIn').value.trim(); if (!v) return; const id = rid(); $('lIn').value = ''; await save('items/' + id, {id, list: listTab, text: v, done: false, by: uid, at: Date.now()}); };
 $('lAdd').addEventListener('click', addItem); $('lIn').addEventListener('keydown', e => { if (e.key === 'Enter') addItem(); });
 
-function renderAll() { renderLoc(); renderHero(); renderMoods(); renderDates(); renderQuestion(); renderChat(); renderLists(); renderPhotos(); renderOnb(); window.ND?.reels?.changed(); }
+function renderAll() { renderLoc(); renderHero(); renderMoods(); renderDates(); renderQuestion(); renderChat(); renderLists(); renderPhotos(); renderOnb(); window.ND?.reels?.changed(); window.ND?.music?.changed(); }
 
 window.ND = {esc, rid, when, save, del, realName, docs, get S() { return S; }, get uid() { return uid; }};
 

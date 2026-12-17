@@ -348,7 +348,82 @@ nav.bar a{font-size:11px}
   </div>
   <button id="rSound" type="button" hidden>🔊 Activer le son</button>
 </section>
+<style>
+.mutop{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.mutop h2{margin:0}
+.mubtns{display:flex;gap:8px;margin:12px 0 4px}
+.mubtns button{min-height:40px;padding:0 16px;font-size:15px}
+#muShuffle.on{background:var(--rose);color:#fff}
+.sotd{background:linear-gradient(140deg,#ff9bb3,#ff4f7b);color:#fff;border-radius:22px;padding:14px 16px;margin:14px 0;display:flex;flex-direction:column;gap:2px}
+.sotd small{opacity:.9}.sotd b{font-size:18px}.sotd span{font-style:italic;opacity:.95}
+.sotd button{align-self:flex-start;margin-top:8px;background:#fff;color:#e8365f;min-height:38px}
+.song{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.song:first-child{border-top:0}
+.song.on .info b{color:var(--rose)}
+.song .cover{position:relative;flex:none;width:64px;height:64px;min-height:64px;padding:0;border-radius:14px;overflow:hidden;background:var(--soft);color:var(--ink);font-size:26px}
+.song .cover img{width:100%;height:100%;object-fit:cover;display:block}
+.song .cover i{position:absolute;inset:auto 4px 4px auto;width:24px;height:24px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:11px;font-style:normal;display:flex;align-items:center;justify-content:center}
+.song .info{flex:1}
+.song .info b{display:block;font-weight:600;line-height:1.3}
+.song .info small{display:block;color:var(--mute);font-size:13px}
+.song .mot{margin:4px 0 0;font-size:14px}
+.song .lk{margin-top:2px}
+.new{font-style:normal;background:var(--rose);color:#fff;font-size:11px;border-radius:999px;padding:1px 8px;vertical-align:2px}
+.muemb{width:100%;border:0;border-radius:14px;margin-top:8px;display:block}
+.song .acts{display:flex;flex-direction:column;align-items:center;gap:2px}
+.song .acts button,.song .acts a{background:none;color:var(--mute);min-height:36px;width:36px;padding:0;font-size:19px;display:flex;align-items:center;justify-content:center;text-decoration:none}
+.res{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.res img{width:56px;height:42px;object-fit:cover;border-radius:8px;flex:none}
+.res .info{flex:1}.res b{display:block;font-size:14px;font-weight:600;line-height:1.3}.res small{color:var(--mute);font-size:12px}
+.res button{min-height:38px;width:38px;padding:0;flex:none}
+.mubar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));width:min(560px,calc(100% - 24px));background:var(--card);border-radius:20px;box-shadow:0 10px 30px rgba(0,0,0,.18);display:flex;align-items:center;gap:8px;padding:8px;z-index:5;overflow:hidden}
+.mubar img{width:42px;height:42px;border-radius:10px;object-fit:cover;flex:none;background:var(--soft)}
+.mubar .now{flex:1;line-height:1.25;cursor:pointer}
+.mubar .now b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mubar .now small{display:block;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mubar button{min-height:40px;width:40px;padding:0;flex:none;background:none;color:var(--ink);font-size:18px}
+.mubar #muPlay{background:var(--rose);color:#fff}
+.mubar .prog{position:absolute;left:0;bottom:0;height:3px;background:var(--rose);width:0;transition:width .5s linear}
+#muYt{position:fixed;width:1px;height:1px;left:-10px;bottom:0;opacity:.01;pointer-events:none;overflow:hidden}
+body.mu-on{padding-bottom:160px}
+body.reeling .mubar{display:none}
+</style>
+<section class="panel" id="p-musique">
+  <div class="card">
+    <div class="mutop"><h2>Notre playlist 🎧</h2><button id="muAdd" type="button">＋ Ajouter</button></div>
+    <div class="sotd" id="muSotd" hidden></div>
+    <div class="chips" id="muTabs"></div>
+    <div class="mubtns"><button id="muPlayAll" type="button">▶ Tout écouter</button><button class="soft" id="muShuffle" type="button" aria-label="Lecture aléatoire">🔀 Aléatoire</button></div>
+    <div id="muList"></div>
+  </div>
+  <p class="mute" style="text-align:center;margin:0 0 14px">Les sons YouTube se lisent ici. Spotify et Deezer s’ouvrent avec leur lecteur.</p>
+</section>
 </main>
+<div class="sheet" id="muDlg" hidden>
+  <div class="in">
+    <h2>Ajouter un son 🎵</h2>
+    <p class="mute" style="margin:0 0 10px">Cherche un titre, ou colle un lien YouTube, Spotify ou Deezer.</p>
+    <div class="row"><input id="muQ" type="search" enterkeyhint="search" autocomplete="off" placeholder="Titre, artiste ou lien…"><button id="muGo" type="button" aria-label="Chercher">🔍</button></div>
+    <div class="row" style="margin-top:8px"><button class="soft" id="muPaste" type="button">📋 Coller un lien</button></div>
+    <p class="mute" id="muErr" style="color:#e8365f;margin:6px 0"></p>
+    <div id="muRes"></div>
+    <div id="muPick" hidden style="margin-top:10px">
+      <p style="margin:0 0 6px"><b id="muPickT"></b></p>
+      <input id="muNote" maxlength="200" placeholder="Un petit mot avec ce son (facultatif)">
+    </div>
+    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="soft" id="muCancel" type="button">Fermer</button><button id="muSave" type="button">Ajouter à la playlist 💌</button></div>
+  </div>
+</div>
+<div class="mubar" id="muBar" hidden>
+  <img id="muThumb" alt="">
+  <div class="now" id="muNow"></div>
+  <button id="muPrev" type="button" aria-label="Précédent">⏮</button>
+  <button id="muPlay" type="button" aria-label="Lecture ou pause">▶</button>
+  <button id="muNext" type="button" aria-label="Suivant">⏭</button>
+  <button id="muClose" type="button" aria-label="Arrêter">✕</button>
+  <div class="prog" id="muProg"></div>
+</div>
+<div id="muYt"></div>
 <div class="sheet" id="rDlg" hidden>
   <div class="in">
     <h2>Partager une vidéo</h2>
@@ -426,15 +501,20 @@ nav.bar a{font-size:11px}
 </div>
 
 <style>
-nav.bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));width:min(560px,calc(100% - 24px));background:var(--card);border-radius:26px;box-shadow:0 10px 30px rgba(0,0,0,.15);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding:6px;z-index:5}
+nav.bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));width:min(560px,calc(100% - 24px));background:var(--card);border-radius:26px;box-shadow:0 10px 30px rgba(0,0,0,.15);display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding:4px;gap:1px;z-index:5}
 nav.bar a{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:56px;text-decoration:none;color:var(--mute);font-size:12px;font-weight:600;border-radius:20px}
 nav.bar a span{font-size:22px;line-height:1.1}
 nav.bar a.on{color:#fff;background:var(--rose)}
+nav.bar a{font-size:10px;letter-spacing:-.03em;padding:0;position:relative;white-space:nowrap;overflow:hidden}
+nav.bar a span{font-size:21px}
+@media (max-width:400px){nav.bar a{font-size:9px}}
+@media (max-width:340px){nav.bar a{font-size:0}nav.bar a span{font-size:24px}}
 </style>
 <nav class="bar">
   <a href="#accueil" data-p="accueil"><span>🏠</span>Accueil</a>
   <a href="#messages" data-p="messages"><span>💬</span>Messages<b class="badge" id="badge" hidden></b></a>
   <a href="#reels" data-p="reels"><span>🎬</span>Reels<b class="badge" id="rBadge" hidden></b></a>
+  <a href="#musique" data-p="musique"><span>🎵</span>Musique<b class="badge" id="muBadge" hidden></b></a>
   <a href="#nous" data-p="nous"><span>❓</span>Question</a>
   <a href="#listes" data-p="listes"><span>📝</span>Listes</a>
   <a href="#photos" data-p="photos"><span>📷</span>Photos</a>
@@ -443,7 +523,8 @@ nav.bar a.on{color:#fff;background:var(--rose)}
 <script src="config.js"></script>
 <script src="supabase.js"></script>
 <script src="leaflet/leaflet.js"></script>
-<script src="app.js?v=11"></script>
-<script src="reels.js"></script>
+<script src="app.js?v=12"></script>
+<script src="reels.js?v=12"></script>
+<script src="music.js?v=1"></script>
 </body>
 </html>
