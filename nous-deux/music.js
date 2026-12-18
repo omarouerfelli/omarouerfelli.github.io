@@ -71,16 +71,85 @@ async function play(s) {
   if (!s) return;
   markHeard(s);
   if (s.src !== 'yt') { closeEmbed(); embedOpen = s.id; render(); return; }
-  closeEmbed(); playing = s; renderBar(); render();
+  startYT(s, 0);
+}
+async function startYT(s, start) {
+  closeEmbed(); playing = s; renderBar(); render(); renderLive();
   await loadYT(); if (playing !== s) return;
-  if (player && player.loadVideoById) { player.loadVideoById(s.vid); return; }
+  if (player && player.loadVideoById) { player.loadVideoById({videoId: s.vid, startSeconds: start || 0}); return; }
   const box = $('muYt'); box.innerHTML = '<div id="muYtIn"></div>';
   player = new YT.Player('muYtIn', {videoId: s.vid, width: '200', height: '200',
-    playerVars: {autoplay: 1, playsinline: 1, controls: 0, rel: 0, modestbranding: 1, iv_load_policy: 3},
-    events: {onReady: e => e.target.playVideo(), onStateChange: e => { if (e.data === 0) next(1); renderBar(); },
+    playerVars: {autoplay: 1, playsinline: 1, controls: 0, rel: 0, modestbranding: 1, iv_load_policy: 3, start: Math.floor(start || 0)},
+    events: {onReady: e => e.target.playVideo(), onStateChange: onState,
       onError: () => { $('muNow').textContent = 'Lecture impossible ici'; setTimeout(() => next(1), 1500); }}});
   clearInterval(progTimer);
   progTimer = setInterval(() => { try { const d = player?.getDuration?.(), t = player?.getCurrentTime?.(); $('muProg').style.width = d ? Math.min(100, t / d * 100) + '%' : '0'; } catch (e) {} }, 500);
+}
+function onState(e) {
+  const L = listenNow();
+  if (e.data === 0) { if (!(joined && L && L.by !== ND.uid && L.id === playing?.id)) next(1); }
+  if (e.data === 1 && pendingPause) { pendingPause = false; try { player.pauseVideo(); } catch (err) {} }
+  else if ((e.data === 1 || e.data === 2) && Date.now() > applying) { const on = e.data === 1; if (lastSent.id !== playing?.id || lastSent.playing !== on) broadcast(on); }
+  renderBar(); renderLive();
+}
+
+/* ---------- écouter ensemble ---------- */
+const LKEY = 'listen/now';
+let joined = store.get('nd_mu_joined') !== '0', applying = 0, pendingPause = false, lastSeenAt = 0, lastSent = {}, needTap = false;
+const listenNow = () => ND.docs.get(LKEY) || null;
+const expectedPos = L => (L.pos || 0) + (L.playing ? (Date.now() - L.at) / 1000 : 0);
+const liveFresh = L => L && !L.stop && (L.playing ? Date.now() - L.at < 6 * 36e5 : Date.now() - L.at < 30 * 6e4);
+function broadcast(on, extra) {
+  if (!playing || String(playing.id).startsWith('try_')) return;
+  let pos = 0; try { pos = player?.getCurrentTime?.() || 0; } catch (e) {}
+  const L = {by: ND.uid, id: playing.id, vid: playing.vid, title: playing.title, artist: playing.artist || '', pos, playing: on, at: Date.now(), ...extra};
+  lastSent = {id: playing.id, playing: on}; lastSeenAt = L.at; ND.save(LKEY, L);
+}
+async function applyRemote(L) {
+  if (!joined || !L || L.by === ND.uid) return;
+  applying = Date.now() + 2500;
+  if (L.stop) { pauseMusic(); return; }
+  if (!liveFresh(L)) return;
+  lastSent = {id: L.id, playing: L.playing};
+  if (playing?.id !== L.id || !player?.loadVideoById) {
+    const s = songs().find(x => x.id === L.id) || {id: L.id, by: L.by, src: 'yt', vid: L.vid, title: L.title, artist: L.artist};
+    markHeard(s); pendingPause = !L.playing; await startYT(s, expectedPos(L));
+  } else {
+    try {
+      const cur = player.getCurrentTime?.() || 0, want = expectedPos(L);
+      if (Math.abs(cur - want) > 2) player.seekTo(want, true);
+      if (L.playing) player.playVideo(); else player.pauseVideo();
+    } catch (e) {}
+  }
+  // le navigateur peut refuser de lancer le son tout seul : on propose de toucher
+  setTimeout(() => { let st = -1; try { st = player?.getPlayerState?.(); } catch (e) {} needTap = L.playing && st !== 1 && st !== 3; renderLive(); }, 2500);
+}
+function join() {
+  joined = true; store.set('nd_mu_joined', null); needTap = false;
+  const L = listenNow();
+  if (L && L.by !== ND.uid && liveFresh(L)) {
+    if (player?.playVideo && playing?.id === L.id) { applying = Date.now() + 2500; try { player.seekTo(expectedPos(L), true); player.playVideo(); } catch (e) {} }
+    else applyRemote(L);
+  }
+  renderLive();
+}
+function leave() { joined = false; store.set('nd_mu_joined', '0'); needTap = false; renderLive(); }
+setInterval(() => { // rattrape le décalage
+  const L = listenNow(); if (!joined || !L || L.by === ND.uid || !L.playing || playing?.id !== L.id || Date.now() < applying || document.hidden) return;
+  try { const cur = player?.getCurrentTime?.(); if (cur != null && Math.abs(cur - expectedPos(L)) > 2.5) { applying = Date.now() + 2000; player.seekTo(expectedPos(L), true); } } catch (e) {}
+}, 8000);
+function renderLive() {
+  const el = $('muLive'); if (!el) return; const L = listenNow(); const me = ND.uid;
+  let html = '';
+  if (joined && (needTap || (L && liveFresh(L)))) {
+    const who = L && L.by !== me ? ND.realName(L.by) : null;
+    html = needTap ? `<span>🎧 ${esc(who || 'Ton cœur')} a lancé un son</span><button type="button" data-live="tap">▶ Toucher pour écouter</button>`
+      : `<span>💞 Vous écoutez ensemble${L && L.title ? ' · ' + esc(L.title) : ''}</span><button type="button" class="soft" data-live="leave">Quitter</button>`;
+  } else if (!joined && L && L.by !== me && L.playing && liveFresh(L)) {
+    html = `<span>🎧 ${esc(ND.realName(L.by))} écoute <b>${esc(L.title)}</b></span><button type="button" data-live="join">Écouter ensemble</button>`;
+  }
+  el.innerHTML = html; el.hidden = !html || document.body.classList.contains('reeling');
+  document.body.classList.toggle('mu-live', !el.hidden);
 }
 function queue() { return visible().filter(s => s.src === 'yt' && s.vid); }
 function next(dir) {
@@ -92,7 +161,7 @@ function next(dir) {
 }
 function toggle() { try { if (player?.getPlayerState?.() === 1) player.pauseVideo(); else player?.playVideo(); } catch (e) {} setTimeout(renderBar, 150); }
 function pauseMusic() { try { if (player?.getPlayerState?.() === 1) player.pauseVideo(); } catch (e) {} renderBar(); }
-function stopMusic() { try { player?.stopVideo(); } catch (e) {} playing = null; renderBar(); render(); }
+function stopMusic() { if (joined && playing && Date.now() > applying) broadcast(false, {stop: true}); try { player?.stopVideo(); } catch (e) {} playing = null; renderBar(); render(); }
 function closeEmbed() { embedOpen = null; }
 function renderBar() {
   const bar = $('muBar'); bar.hidden = !playing; document.body.classList.toggle('mu-on', !!playing && !document.body.classList.contains('reeling'));
@@ -210,12 +279,13 @@ $('muNext').addEventListener('click', () => next(1));
 $('muPrev').addEventListener('click', () => next(-1));
 $('muClose').addEventListener('click', stopMusic);
 $('muNow').addEventListener('click', () => { location.hash = '#musique'; });
+$('muLive').addEventListener('click', e => { const b = e.target.closest('[data-live]'); if (!b) return; if (b.dataset.live === 'leave') leave(); else join(); });
 
 /* ---------- liens avec l'appli ---------- */
 ND.music = {
   shown: v => { if (v) render(); },
-  reels: v => { if (v) pauseMusic(); renderBar(); },
-  changed: () => { const b = $('muBadge'); const n = unheard(); b.textContent = n > 9 ? '9+' : n; b.hidden = !n; if (location.hash === '#musique') render(); }
+  reels: v => { if (v) pauseMusic(); renderBar(); renderLive(); },
+  changed: () => { const L = listenNow(); if (L && L.at !== lastSeenAt) { lastSeenAt = L.at; applyRemote(L); } renderLive(); const b = $('muBadge'); const n = unheard(); b.textContent = n > 9 ? '9+' : n; b.hidden = !n; if (location.hash === '#musique') render(); }
 };
 render(); ND.music.changed();
 })();

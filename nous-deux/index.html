@@ -387,6 +387,12 @@ nav.bar a{font-size:11px}
 #muYt{position:fixed;width:1px;height:1px;left:-10px;bottom:0;opacity:.01;pointer-events:none;overflow:hidden}
 body.mu-on{padding-bottom:160px}
 body.reeling .mubar{display:none}
+.mulive{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));width:min(560px,calc(100% - 24px));background:linear-gradient(120deg,#ff7a9a,#ff4f7b);color:#fff;border-radius:18px;padding:8px 8px 8px 14px;display:flex;align-items:center;gap:8px;z-index:5;box-shadow:0 10px 30px rgba(255,79,123,.3);font-size:14px}
+.mulive span{flex:1;line-height:1.3}
+.mulive button{min-height:38px;padding:0 14px;font-size:14px;background:#fff;color:#e8365f;flex:none}
+.mulive button.soft{background:rgba(255,255,255,.25);color:#fff}
+body.mu-on .mulive{bottom:calc(146px + env(safe-area-inset-bottom))}
+body.mu-live{padding-bottom:160px}body.mu-on.mu-live{padding-bottom:216px}
 </style>
 <section class="panel" id="p-musique">
   <div class="card">
@@ -396,7 +402,7 @@ body.reeling .mubar{display:none}
     <div class="mubtns"><button id="muPlayAll" type="button">▶ Tout écouter</button><button class="soft" id="muShuffle" type="button" aria-label="Lecture aléatoire">🔀 Aléatoire</button></div>
     <div id="muList"></div>
   </div>
-  <p class="mute" style="text-align:center;margin:0 0 14px">Les sons YouTube se lisent ici. Spotify et Deezer s’ouvrent avec leur lecteur.</p>
+  <p class="mute" style="text-align:center;margin:0 0 14px">Les sons YouTube se lisent ici, et en même temps chez vous deux 💞. Spotify et Deezer s’ouvrent avec leur lecteur.</p>
 </section>
 </main>
 <div class="sheet" id="muDlg" hidden>
@@ -423,6 +429,7 @@ body.reeling .mubar{display:none}
   <button id="muClose" type="button" aria-label="Arrêter">✕</button>
   <div class="prog" id="muProg"></div>
 </div>
+<div class="mulive" id="muLive" hidden></div>
 <div id="muYt"></div>
 <div class="sheet" id="rDlg" hidden>
   <div class="in">
@@ -525,6 +532,6 @@ nav.bar a span{font-size:21px}
 <script src="leaflet/leaflet.js"></script>
 <script src="app.js?v=12"></script>
 <script src="reels.js?v=12"></script>
-<script src="music.js?v=1"></script>
+<script src="music.js?v=2"></script>
 </body>
 </html>
